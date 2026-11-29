@@ -34,6 +34,93 @@ export function writeSlicesSearch(next: SlicesSearch): URLSearchParams {
   return params;
 }
 
+/** `YYYY-MM-DD` for `<input type="date">` from wire day. */
+export function wireDayToDateInput(wire: string): string {
+  return wire.slice(0, 10);
+}
+
+/** Wire slice day from date input. */
+export function dateInputToWireDay(ymd: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return `${ymd}T00:00:00.000Z`;
+  return ymd;
+}
+
+export type JobsSearch = {
+  kind?: string;
+  konk?: string;
+};
+
+export function parseJobsSearch(params: URLSearchParams): JobsSearch {
+  const out: JobsSearch = {};
+  const kind = readSearchParam(params, 'kind');
+  const konk = readSearchParam(params, 'konk');
+  if (kind !== undefined) out.kind = kind;
+  if (konk !== undefined) out.konk = konk;
+  return out;
+}
+
+export function writeJobsSearch(next: JobsSearch): URLSearchParams {
+  const params = new URLSearchParams();
+  if (next.kind) params.set('kind', next.kind);
+  if (next.konk) params.set('konk', next.konk);
+  return params;
+}
+
+export type CorrectionsSearch = {
+  konk: string;
+  productIds: string;
+  dateFrom: string;
+  dateTo: string;
+  stockMin?: string;
+  stockMax?: string;
+  normalMax?: string;
+};
+
+export function parseCorrectionsSearch(params: URLSearchParams): CorrectionsSearch {
+  const out: CorrectionsSearch = {
+    konk: readSearchParam(params, 'konk') ?? DEFAULT_SLICE_KONK,
+    productIds: readSearchParam(params, 'productIds') ?? '',
+    dateFrom: readSearchParam(params, 'dateFrom') ?? DEFAULT_SLICE_DAY,
+    dateTo: readSearchParam(params, 'dateTo') ?? DEFAULT_SLICE_DAY,
+  };
+  const stockMin = readSearchParam(params, 'stockMin');
+  const stockMax = readSearchParam(params, 'stockMax');
+  const normalMax = readSearchParam(params, 'normalMax');
+  if (stockMin !== undefined) out.stockMin = stockMin;
+  if (stockMax !== undefined) out.stockMax = stockMax;
+  if (normalMax !== undefined) out.normalMax = normalMax;
+  return out;
+}
+
+export function writeCorrectionsSearch(next: CorrectionsSearch): URLSearchParams {
+  const params = new URLSearchParams();
+  params.set('konk', next.konk);
+  if (next.productIds) params.set('productIds', next.productIds);
+  params.set('dateFrom', next.dateFrom);
+  params.set('dateTo', next.dateTo);
+  if (next.stockMin) params.set('stockMin', next.stockMin);
+  if (next.stockMax) params.set('stockMax', next.stockMax);
+  if (next.normalMax) params.set('normalMax', next.normalMax);
+  return params;
+}
+
+export function buildCorrectionsHref(
+  path: '/pack-flips' | '/band-spike' | '/stock-bands',
+  next: Partial<CorrectionsSearch> & Pick<CorrectionsSearch, 'konk'>,
+): string {
+  const full: CorrectionsSearch = {
+    konk: next.konk,
+    productIds: next.productIds ?? '',
+    dateFrom: next.dateFrom ?? DEFAULT_SLICE_DAY,
+    dateTo: next.dateTo ?? next.dateFrom ?? DEFAULT_SLICE_DAY,
+  };
+  if (next.stockMin) full.stockMin = next.stockMin;
+  if (next.stockMax) full.stockMax = next.stockMax;
+  if (next.normalMax) full.normalMax = next.normalMax;
+  const qs = writeCorrectionsSearch(full).toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
 export type CatalogListSearch = {
   konkName?: string;
   isInvalid?: boolean;

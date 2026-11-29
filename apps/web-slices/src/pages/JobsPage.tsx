@@ -1,13 +1,45 @@
-import { WebApiClientError } from '@balloons/web-api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { JobStatusBadge } from '../components/JobStatusBadge.js';
+import { KonkNameSelect } from '../components/KonkNameSelect.js';
 import { useSliceJobPoll } from '../hooks/useSliceJobPoll.js';
+import { formatApiError } from '../lib/apiError.js';
 import { isTerminalSliceJobStatus } from '../lib/jobStatus.js';
-import { PageHeader, QueryState, Banner, Button, TableShell, Th, Td } from '@balloons/ui';
+import { parseJobsSearch, writeJobsSearch } from '../lib/urlSearch.js';
+import {
+  PageHeader,
+  QueryState,
+  Banner,
+  Button,
+  Field,
+  TextSelect,
+  TableShell,
+  Th,
+  Td,
+} from '@balloons/ui';
+
+function jobPayload(job: { payload: unknown }): Record<string, unknown> | null {
+  if (!job.payload || typeof job.payload !== 'object') return null;
+  return job.payload as Record<string, unknown>;
+}
+
+function jobKonk(job: { payload: unknown }): string | undefined {
+  const payload = jobPayload(job);
+  const konk = payload?.konk;
+  return typeof konk === 'string' ? konk : undefined;
+}
+
+function jobDay(job: { payload: unknown }): string | undefined {
+  const payload = jobPayload(job);
+  const day = payload?.day;
+  return typeof day === 'string' ? day : undefined;
+}
 
 export function JobsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = parseJobsSearch(searchParams);
   const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -20,6 +52,18 @@ export function JobsPage() {
 
   const selectedPoll = useSliceJobPoll(selectedId);
 
+  const filtered = useMemo(() => {
+    const items = listQuery.data?.items ?? [];
+    return items.filter((job) => {
+      if (filters.kind && job.kind !== filters.kind) return false;
+      if (filters.konk) {
+        const konk = jobKonk(job);
+        if (konk !== filters.konk) return false;
+      }
+      return true;
+    });
+  }, [listQuery.data?.items, filters.kind, filters.konk]);
+
   const cancelMutation = useMutation({
     mutationFn: (id: string) => api.cancelSliceJob(id),
     onSuccess: async () => {
@@ -27,13 +71,56 @@ export function JobsPage() {
       await queryClient.invalidateQueries({ queryKey: ['slice-jobs'] });
     },
     onError: (err) => {
-      setError(err instanceof WebApiClientError ? err.message : 'Cancel failed');
+      setError(formatApiError(err, 'Cancel failed'));
     },
   });
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Slice jobs" description="Create from /slices; poll & cancel here" />
+      <PageHeader
+        title="Slice jobs"
+        description="Poll & cancel slice / compensation / stock-band jobs"
+        actions={
+          <Link className="text-sm text-accent underline" to="/slices">
+            ← Day slices
+          </Link>
+        }
+      />
+
+      <div className="flex flex-wrap items-end gap-3 bb-glass rounded-xl p-3">
+        <Field label="Kind">
+          <TextSelect
+            value={filters.kind ?? ''}
+            onChange={(e) =>
+              setSearchParams(
+                writeJobsSearch({
+                  ...(e.target.value ? { kind: e.target.value } : {}),
+                  ...(filters.konk ? { konk: filters.konk } : {}),
+                }),
+              )
+            }
+          >
+            <option value="">any</option>
+            <option value="slice.run">slice.run</option>
+            <option value="compensation.run">compensation.run</option>
+            <option value="stock-band.batch-correct">stock-band.batch-correct</option>
+          </TextSelect>
+        </Field>
+        <Field label="Konk">
+          <KonkNameSelect
+            allowEmpty
+            value={filters.konk ?? ''}
+            onChange={(e) =>
+              setSearchParams(
+                writeJobsSearch({
+                  ...(filters.kind ? { kind: filters.kind } : {}),
+                  ...(e.target.value ? { konk: e.target.value } : {}),
+                }),
+              )
+            }
+          />
+        </Field>
+      </div>
 
       {error ? <Banner tone="error">{error}</Banner> : null}
 
@@ -48,22 +135,26 @@ export function JobsPage() {
       <QueryState
         isLoading={listQuery.isLoading}
         error={listQuery.error}
-        isEmpty={listQuery.data?.items.length === 0}
-        emptyMessage="No slice jobs yet"
+        isEmpty={filtered.length === 0}
+        emptyMessage="No slice jobs match filters"
+        variant="table"
+        onRetry={() => void listQuery.refetch()}
       >
-        {listQuery.data ? (
-          <TableShell>
-            <thead className="border-b border-surface-border bg-foreground/5">
-              <tr>
-                <Th>Id</Th>
-                <Th>Kind</Th>
-                <Th>Status</Th>
-                <Th>Updated</Th>
-                <Th />
-              </tr>
-            </thead>
-            <tbody>
-              {listQuery.data.items.map((job) => (
+        <TableShell>
+          <thead className="border-b border-surface-border bg-foreground/5">
+            <tr>
+              <Th>Id</Th>
+              <Th>Kind</Th>
+              <Th>Status</Th>
+              <Th>Updated</Th>
+              <Th />
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((job) => {
+              const konk = jobKonk(job);
+              const day = jobDay(job);
+              return (
                 <tr key={job.id} className="border-t border-surface-border/60">
                   <Td className="font-mono text-xs">{job.id}</Td>
                   <Td className="font-mono text-xs">{job.kind}</Td>
@@ -83,13 +174,21 @@ export function JobsPage() {
                           Cancel
                         </Button>
                       ) : null}
+                      {konk && day ? (
+                        <Link
+                          className="text-xs text-accent underline"
+                          to={`/slices?konk=${encodeURIComponent(konk)}&day=${encodeURIComponent(day)}`}
+                        >
+                          Day
+                        </Link>
+                      ) : null}
                     </div>
                   </Td>
                 </tr>
-              ))}
-            </tbody>
-          </TableShell>
-        ) : null}
+              );
+            })}
+          </tbody>
+        </TableShell>
       </QueryState>
     </div>
   );

@@ -1,11 +1,17 @@
-import { WebApiClientError } from '@balloons/web-api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { JobStatusBadge } from '../components/JobStatusBadge.js';
 import { useSliceJobPoll } from '../hooks/useSliceJobPoll.js';
-import { DEFAULT_SLICE_DAY } from '../lib/urlSearch.js';
+import { formatApiError } from '../lib/apiError.js';
+import { validateRangeCap } from '../lib/rangeCap.js';
+import {
+  dateInputToWireDay,
+  parseCorrectionsSearch,
+  wireDayToDateInput,
+  writeCorrectionsSearch,
+} from '../lib/urlSearch.js';
 import {
   PageHeader,
   QueryState,
@@ -14,20 +20,43 @@ import {
   Field,
   TextInput,
   TextTextarea,
+  TableShell,
+  Th,
+  Td,
 } from '@balloons/ui';
+
+type DiscoverItem = {
+  productId: string;
+  runs?: Array<{ peakStock?: number }>;
+  peakStock?: number;
+};
+
+function parseDiscoverItems(raw: unknown): DiscoverItem[] {
+  if (!raw || typeof raw !== 'object') return [];
+  const items = (raw as { items?: unknown }).items;
+  if (!Array.isArray(items)) return [];
+  return items.filter((row): row is DiscoverItem => {
+    return Boolean(
+      row && typeof row === 'object' && typeof (row as DiscoverItem).productId === 'string',
+    );
+  });
+}
 
 export function StockBandDetailPage() {
   const { id = '' } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = parseCorrectionsSearch(searchParams);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [stockMin, setStockMin] = useState('');
   const [stockMax, setStockMax] = useState('');
   const [normalMax, setNormalMax] = useState('');
-  const [productIdsText, setProductIdsText] = useState('');
-  const [dateFrom, setDateFrom] = useState(DEFAULT_SLICE_DAY);
-  const [dateTo, setDateTo] = useState(DEFAULT_SLICE_DAY);
-  const [discoverJson, setDiscoverJson] = useState<string | null>(null);
+  const [draftProductIds, setDraftProductIds] = useState(filters.productIds);
+  const [draftFrom, setDraftFrom] = useState(filters.dateFrom);
+  const [draftTo, setDraftTo] = useState(filters.dateTo);
+  const [hasRun, setHasRun] = useState(false);
+  const [discoverItems, setDiscoverItems] = useState<DiscoverItem[]>([]);
   const [jobId, setJobId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,12 +73,31 @@ export function StockBandDetailPage() {
     setNormalMax(String(bandQuery.data.normalMax));
   }, [bandQuery.data]);
 
+  useEffect(() => {
+    setDraftProductIds(filters.productIds);
+    setDraftFrom(filters.dateFrom);
+    setDraftTo(filters.dateTo);
+    setHasRun(false);
+    setDiscoverItems([]);
+  }, [filters.productIds, filters.dateFrom, filters.dateTo]);
+
   const jobPoll = useSliceJobPoll(jobId);
 
-  const productIds = productIdsText
+  const productIds = filters.productIds
     .split(/[\s,]+/)
     .map((s) => s.trim())
     .filter(Boolean);
+
+  const applyFilters = () => {
+    setSearchParams(
+      writeCorrectionsSearch({
+        konk: filters.konk || bandQuery.data?.konk.name || 'air',
+        productIds: draftProductIds,
+        dateFrom: draftFrom,
+        dateTo: draftTo,
+      }),
+    );
+  };
 
   const updateMutation = useMutation({
     mutationFn: () => {
@@ -67,7 +115,7 @@ export function StockBandDetailPage() {
       await queryClient.invalidateQueries({ queryKey: ['catalog', 'stock-bands'] });
     },
     onError: (err) => {
-      setError(err instanceof WebApiClientError ? err.message : 'Update failed');
+      setError(formatApiError(err, 'Update failed'));
     },
   });
 
@@ -78,42 +126,49 @@ export function StockBandDetailPage() {
       void navigate('/stock-bands');
     },
     onError: (err) => {
-      setError(err instanceof WebApiClientError ? err.message : 'Delete failed');
+      setError(formatApiError(err, 'Delete failed'));
     },
   });
 
   const discoverMutation = useMutation({
-    mutationFn: () =>
-      api.discoverStockBand({
+    mutationFn: () => {
+      const capError = validateRangeCap(filters.dateFrom, filters.dateTo, 'discover');
+      if (capError) throw new Error(capError);
+      return api.discoverStockBand({
         bandId: id,
         productIds,
-        dateFrom,
-        dateTo,
-      }),
+        dateFrom: filters.dateFrom,
+        dateTo: filters.dateTo,
+      });
+    },
     onSuccess: (raw) => {
       setError(null);
-      setDiscoverJson(JSON.stringify(raw, null, 2));
+      setDiscoverItems(parseDiscoverItems(raw));
+      setHasRun(true);
     },
     onError: (err) => {
-      setError(err instanceof WebApiClientError ? err.message : 'Discover failed');
+      setError(formatApiError(err, err instanceof Error ? err.message : 'Discover failed'));
     },
   });
 
   const batchMutation = useMutation({
-    mutationFn: () =>
-      api.batchCorrectStockBand({
+    mutationFn: () => {
+      const capError = validateRangeCap(filters.dateFrom, filters.dateTo, 'patch');
+      if (capError) throw new Error(capError);
+      return api.batchCorrectStockBand({
         bandId: id,
         productIds,
-        dateFrom,
-        dateTo,
-      }),
+        dateFrom: filters.dateFrom,
+        dateTo: filters.dateTo,
+      });
+    },
     onSuccess: (job) => {
       setError(null);
       setJobId(job.id);
       void queryClient.invalidateQueries({ queryKey: ['slice-jobs'] });
     },
     onError: (err) => {
-      setError(err instanceof WebApiClientError ? err.message : 'Batch correct failed');
+      setError(formatApiError(err, err instanceof Error ? err.message : 'Batch correct failed'));
     },
   });
 
@@ -121,7 +176,7 @@ export function StockBandDetailPage() {
     <div className="space-y-4">
       <PageHeader
         title={bandQuery.data ? `Band ${bandQuery.data.id}` : id}
-        description="Update / delete / discover / batch-correct"
+        description="Update / delete / discover (≤93d) / batch-correct (≤366d)"
         actions={
           <Link className="text-sm text-accent underline" to="/stock-bands">
             ← Stock bands
@@ -129,7 +184,11 @@ export function StockBandDetailPage() {
         }
       />
 
-      <QueryState isLoading={bandQuery.isLoading} error={bandQuery.error}>
+      <QueryState
+        isLoading={bandQuery.isLoading}
+        error={bandQuery.error}
+        onRetry={() => void bandQuery.refetch()}
+      >
         {bandQuery.data ? (
           <dl className="grid gap-2 bb-glass rounded-xl p-4 text-sm md:grid-cols-2">
             <div>
@@ -181,30 +240,39 @@ export function StockBandDetailPage() {
         <h2 className="text-sm font-semibold text-foreground">Discover / batch-correct</h2>
         <div className="grid gap-3 md:grid-cols-2">
           <Field label="dateFrom">
-            <TextInput value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+            <TextInput
+              type="date"
+              value={wireDayToDateInput(draftFrom)}
+              onChange={(e) => setDraftFrom(dateInputToWireDay(e.target.value))}
+            />
           </Field>
           <Field label="dateTo">
-            <TextInput value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+            <TextInput
+              type="date"
+              value={wireDayToDateInput(draftTo)}
+              onChange={(e) => setDraftTo(dateInputToWireDay(e.target.value))}
+            />
           </Field>
           <div className="md:col-span-2">
             <Field label="productIds">
               <TextTextarea
-                value={productIdsText}
-                onChange={(e) => setProductIdsText(e.target.value)}
+                value={draftProductIds}
+                onChange={(e) => setDraftProductIds(e.target.value)}
               />
             </Field>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button onClick={applyFilters}>Apply filters</Button>
           <Button
+            variant="primary"
             disabled={productIds.length === 0 || discoverMutation.isPending}
             onClick={() => discoverMutation.mutate()}
           >
             Discover
           </Button>
           <Button
-            variant="primary"
-            disabled={productIds.length === 0 || batchMutation.isPending}
+            disabled={!hasRun || productIds.length === 0 || batchMutation.isPending}
             onClick={() => batchMutation.mutate()}
           >
             Batch correct
@@ -216,11 +284,41 @@ export function StockBandDetailPage() {
             {jobPoll.data ? <JobStatusBadge status={jobPoll.data.status} /> : null}
           </Banner>
         ) : null}
-        {discoverJson ? (
-          <pre className="overflow-x-auto rounded border border-slate-200 bg-slate-50 p-3 text-xs">
-            {discoverJson}
-          </pre>
-        ) : null}
+        {hasRun ? (
+          <TableShell>
+            <thead className="border-b border-surface-border bg-foreground/5">
+              <tr>
+                <Th>Product</Th>
+                <Th>Runs</Th>
+                <Th>Peak</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {discoverItems.length === 0 ? (
+                <tr>
+                  <Td colSpan={3}>No discover hits</Td>
+                </tr>
+              ) : (
+                discoverItems.map((item) => (
+                  <tr key={item.productId} className="border-t border-surface-border/60">
+                    <Td className="font-mono text-xs">{item.productId}</Td>
+                    <Td>{item.runs?.length ?? '—'}</Td>
+                    <Td className="font-mono">
+                      {item.runs
+                        ?.map((r) => r.peakStock)
+                        .filter((n) => n !== undefined)
+                        .join(', ') ||
+                        item.peakStock ||
+                        '—'}
+                    </Td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </TableShell>
+        ) : (
+          <Banner tone="info">Apply filters, then Discover (not auto-run on load).</Banner>
+        )}
       </section>
 
       {error ? <Banner tone="error">{error}</Banner> : null}

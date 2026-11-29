@@ -77,6 +77,97 @@ export function createMongoCatalogStore(db: Db): CatalogStore {
       const doc = await bands.findOne({ _id: toStoredObjectId(id) });
       return doc ? mapStockBand(doc) : null;
     },
+    async updateKonk(konk) {
+      const _id = toStoredObjectId(konk.id);
+      const result = await konks.findOneAndUpdate(
+        { _id },
+        {
+          $set: {
+            name: konk.name,
+            title: konk.title,
+            url: konk.url,
+            imageUrl: konk.imageUrl,
+            recountDays: konk.recountDays,
+          },
+        },
+        { returnDocument: 'after' },
+      );
+      if (!result) throw new Error(`Konk not found: ${konk.name}`);
+      return mapKonk(result);
+    },
+    async deleteKonk(name) {
+      const result = await konks.deleteOne({ name });
+      return result.deletedCount === 1;
+    },
+    async updateProd(prod) {
+      const _id = toStoredObjectId(prod.id);
+      const result = await prods.findOneAndUpdate(
+        { _id },
+        {
+          $set: {
+            name: prod.name,
+            title: prod.title,
+            imageUrl: prod.imageUrl,
+          },
+        },
+        { returnDocument: 'after' },
+      );
+      if (!result) throw new Error(`Prod not found: ${prod.name}`);
+      return mapProd(result);
+    },
+    async deleteProd(name) {
+      const result = await prods.deleteOne({ name });
+      return result.deletedCount === 1;
+    },
+    async updateSku(sku) {
+      const _id = toStoredObjectId(sku.id);
+      const result = await skus.findOneAndUpdate(
+        { _id },
+        {
+          $set: {
+            konkName: sku.konkName,
+            prodName: sku.prodName,
+            productId: sku.productId,
+            artikul: sku.artikul,
+            title: sku.title,
+            url: sku.url,
+            imageUrl: sku.imageUrl,
+            isInvalid: sku.isInvalid,
+          },
+        },
+        { returnDocument: 'after' },
+      );
+      if (!result) throw new Error(`Sku not found: ${sku.id}`);
+      return mapSku(result);
+    },
+    async deleteSku(id) {
+      const result = await skus.deleteOne({ _id: toStoredObjectId(id) });
+      return result.deletedCount === 1;
+    },
+    async updateSkugr(skugr) {
+      const _id = toStoredObjectId(skugr.id);
+      const skuObjectIds = skugr.skuIds.map(toStoredObjectId);
+      const result = await skugrs.findOneAndUpdate(
+        { _id },
+        {
+          $set: {
+            konkName: skugr.konkName,
+            prodName: skugr.prodName,
+            title: skugr.title,
+            url: skugr.url,
+            isSliced: skugr.isSliced,
+            skus: skuObjectIds,
+          },
+        },
+        { returnDocument: 'after' },
+      );
+      if (!result) throw new Error(`Skugr not found: ${skugr.id}`);
+      return mapSkugr(result);
+    },
+    async deleteSkugr(id) {
+      const result = await skugrs.deleteOne({ _id: toStoredObjectId(id) });
+      return result.deletedCount === 1;
+    },
     async updateStockBand(band) {
       const _id = toStoredObjectId(band.id);
       const result = await bands.findOneAndUpdate(

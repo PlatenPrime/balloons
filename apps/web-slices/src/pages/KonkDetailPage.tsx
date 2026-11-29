@@ -1,53 +1,142 @@
-import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { ClientIngestPanel } from '../features/ingest/ClientIngestPanel.js';
-import { PageHeader, QueryState } from '@balloons/ui';
+import { formatApiError } from '../lib/apiError.js';
+import {
+  PageHeader,
+  QueryState,
+  Banner,
+  Button,
+  Field,
+  TextInput,
+  TextTextarea,
+} from '@balloons/ui';
 
 export function KonkDetailPage() {
   const { name = '' } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [title, setTitle] = useState('');
+  const [url, setUrl] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [recountDays, setRecountDays] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
   const konkQuery = useQuery({
     queryKey: ['catalog', 'konks', name],
     queryFn: () => api.getKonk(name),
     enabled: Boolean(name),
   });
 
+  useEffect(() => {
+    if (!konkQuery.data) return;
+    setTitle(konkQuery.data.title);
+    setUrl(konkQuery.data.url);
+    setImageUrl(konkQuery.data.imageUrl);
+    setRecountDays(konkQuery.data.recountDays.join(', '));
+  }, [konkQuery.data]);
+
+  const saveMutation = useMutation({
+    mutationFn: () => {
+      const item = konkQuery.data!;
+      return api.updateKonk(name, {
+        id: item.id,
+        name: item.name,
+        title,
+        url,
+        imageUrl,
+        recountDays: recountDays
+          .split(/[\s,]+/)
+          .map((s) => s.trim())
+          .filter(Boolean),
+      });
+    },
+    onSuccess: async () => {
+      setError(null);
+      await queryClient.invalidateQueries({ queryKey: ['catalog', 'konks'] });
+    },
+    onError: (err) => setError(formatApiError(err, 'Save failed')),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => api.deleteKonk(name),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['catalog', 'konks'] });
+      void navigate('/konks');
+    },
+    onError: (err) => setError(formatApiError(err, 'Delete failed')),
+  });
+
   return (
     <div className="space-y-4">
       <PageHeader
         title={konkQuery.data?.title ?? name}
-        description={`Konk detail · ${name}`}
+        description={`Konk · ${name}`}
         actions={
-          <Link className="text-sm text-accent underline" to="/konks">
-            ← Konks
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              className="text-sm text-accent underline"
+              to={`/slices?konk=${encodeURIComponent(name)}`}
+            >
+              Day slices
+            </Link>
+            <Link className="text-sm text-accent underline" to="/konks">
+              ← Konks
+            </Link>
+          </div>
         }
       />
 
-      <QueryState isLoading={konkQuery.isLoading} error={konkQuery.error}>
+      <QueryState
+        isLoading={konkQuery.isLoading}
+        error={konkQuery.error}
+        onRetry={() => void konkQuery.refetch()}
+      >
         {konkQuery.data ? (
-          <dl className="grid gap-2 bb-glass rounded-xl p-4 text-sm md:grid-cols-2">
-            <div>
-              <dt className="text-muted">Name</dt>
-              <dd className="font-mono text-foreground">{konkQuery.data.name}</dd>
+          <section className="space-y-3 bb-glass rounded-xl p-4">
+            <div className="grid gap-3 md:grid-cols-2">
+              <Field label="Name (immutable)">
+                <TextInput value={konkQuery.data.name} disabled />
+              </Field>
+              <Field label="Title">
+                <TextInput value={title} onChange={(e) => setTitle(e.target.value)} />
+              </Field>
+              <Field label="URL">
+                <TextInput value={url} onChange={(e) => setUrl(e.target.value)} />
+              </Field>
+              <Field label="Image URL">
+                <TextInput value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} />
+              </Field>
+              <div className="md:col-span-2">
+                <Field label="Recount days (comma-separated)">
+                  <TextTextarea
+                    value={recountDays}
+                    onChange={(e) => setRecountDays(e.target.value)}
+                    rows={2}
+                  />
+                </Field>
+              </div>
             </div>
-            <div>
-              <dt className="text-muted">URL</dt>
-              <dd className="font-mono text-xs text-foreground">{konkQuery.data.url || '—'}</dd>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="primary"
+                disabled={!title || saveMutation.isPending}
+                onClick={() => saveMutation.mutate()}
+              >
+                Save
+              </Button>
+              <Button
+                variant="danger"
+                disabled={deleteMutation.isPending}
+                onClick={() => deleteMutation.mutate()}
+              >
+                Delete
+              </Button>
             </div>
-            <div>
-              <dt className="text-muted">Recount days</dt>
-              <dd className="font-mono text-xs text-foreground">
-                {konkQuery.data.recountDays.length ? konkQuery.data.recountDays.join(', ') : '—'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted">Image</dt>
-              <dd className="font-mono text-xs text-foreground">
-                {konkQuery.data.imageUrl || '—'}
-              </dd>
-            </div>
-          </dl>
+            {error ? <Banner tone="error">{error}</Banner> : null}
+          </section>
         ) : null}
       </QueryState>
 

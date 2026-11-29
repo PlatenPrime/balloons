@@ -520,14 +520,14 @@ Cart/AJAX konk may set `meta.responses` → companion JSON under the pack.
 
 **Сделать:**
 
-- [ ] Полноценный catalog CRUD (не только seed); Prods UI; SKU/skugr detail
-- [ ] Day monitor; invalid table; jobs; compensation / post-corrections
-- [ ] `hasRun` для дорогих discover; range caps (93d discover / 31d post-correct / 366d patch)
-- [ ] Pack-flips / band-spike / stock-bands UX; primary CTA на странице
-- [ ] Client-ingest + extension polish; deep-link slices → corrections
-- [ ] Обновить `docs/frontend/web-slices.md`, `docs/frontend/extension.md`
+- [x] Полноценный catalog CRUD (не только seed); Prods UI; SKU/skugr detail
+- [x] Day monitor; invalid table; jobs; compensation / post-corrections
+- [x] `hasRun` для дорогих discover; range caps (93d discover / 31d post-correct / 366d patch)
+- [x] Pack-flips / band-spike / stock-bands UX; primary CTA на странице
+- [x] Client-ingest + extension polish; deep-link slices → corrections
+- [x] Обновить `docs/frontend/web-slices.md`, `docs/frontend/extension.md`
 
-**DoD:** полный ops-день на local Mongo выглядит и ощущается как продукт.
+**DoD:** полный ops-день на local Mongo выглядит и ощущается как продукт. **Закрыто.**
 
 ---
 

@@ -17,8 +17,24 @@ export const seedKonkRequestSchema = z.object({
   recountDays: z.array(z.string()).default([]),
 });
 
+export const updateKonkRequestSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  title: z.string().min(1),
+  url: z.string().default(''),
+  imageUrl: z.string().default(''),
+  recountDays: z.array(z.string()).default([]),
+});
+
 export const seedProdRequestSchema = z.object({
   id: z.string().optional(),
+  name: z.string().min(1),
+  title: z.string().min(1),
+  imageUrl: z.string().default(''),
+});
+
+export const updateProdRequestSchema = z.object({
+  id: z.string().min(1),
   name: z.string().min(1),
   title: z.string().min(1),
   imageUrl: z.string().default(''),
@@ -36,8 +52,30 @@ export const seedSkuRequestSchema = z.object({
   isInvalid: z.boolean().default(false),
 });
 
+export const updateSkuRequestSchema = z.object({
+  id: z.string().min(1),
+  konkName: z.string().min(1),
+  prodName: z.string().min(1),
+  productId: z.string().min(1),
+  artikul: z.string().default(''),
+  title: z.string().min(1),
+  url: z.string().default(''),
+  imageUrl: z.string().default(''),
+  isInvalid: z.boolean().default(false),
+});
+
 export const seedSkugrRequestSchema = z.object({
   id: z.string().optional(),
+  konkName: z.string().min(1),
+  prodName: z.string().min(1),
+  title: z.string().min(1),
+  url: z.string().default(''),
+  isSliced: z.boolean().default(true),
+  skuIds: z.array(z.string()).default([]),
+});
+
+export const updateSkugrRequestSchema = z.object({
+  id: z.string().min(1),
   konkName: z.string().min(1),
   prodName: z.string().min(1),
   title: z.string().min(1),

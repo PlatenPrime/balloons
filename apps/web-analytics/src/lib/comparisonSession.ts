@@ -11,12 +11,14 @@ export const COMPARISON_SESSION_KEY = 'balloons.web-analytics.comparison';
 export type ComparisonSession = {
   dateFrom: string;
   dateTo: string;
+  /** Konks tab manufacturer (`prod` query param). */
   prod?: string;
   excludeKonks?: string;
   selectAll?: boolean;
   skuIds?: string;
   search?: string;
   konkName?: string;
+  /** SKUs tab optional prod filter — not the same as `prod`. */
   prodName?: string;
 };
 
@@ -50,6 +52,14 @@ export function writeComparisonSession(
   storage: Pick<Storage, 'setItem'> = sessionStorage,
 ): void {
   storage.setItem(COMPARISON_SESSION_KEY, JSON.stringify(next));
+}
+
+/** Merge patch onto existing session so tab-specific fields survive the other tab's Apply. */
+export function mergeComparisonSession(
+  patch: ComparisonSession,
+  existing: ComparisonSession | null = readComparisonSession(),
+): ComparisonSession {
+  return { ...(existing ?? {}), ...patch };
 }
 
 export function mergeKonksWithSession(
@@ -106,8 +116,6 @@ export function mergeSkusWithSession(
     if (fromUrl.prodName) out.prodName = fromUrl.prodName;
   } else if (session.prodName) {
     out.prodName = session.prodName;
-  } else if (session.prod) {
-    out.prodName = session.prod;
   }
   return out;
 }
@@ -131,9 +139,6 @@ export function sessionFromSkus(applied: SelectionPieSearch): ComparisonSession 
   if (applied.skuIds) out.skuIds = applied.skuIds;
   if (applied.search) out.search = applied.search;
   if (applied.konkName) out.konkName = applied.konkName;
-  if (applied.prodName) {
-    out.prodName = applied.prodName;
-    out.prod = applied.prodName;
-  }
+  if (applied.prodName) out.prodName = applied.prodName;
   return out;
 }

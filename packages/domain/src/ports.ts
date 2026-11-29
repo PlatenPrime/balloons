@@ -23,6 +23,14 @@ export type CatalogStore = {
   getSkugrById(id: string): Promise<Skugr | null>;
   listStockBands(filter?: { konkName?: string }): Promise<StockBand[]>;
   getStockBandById(id: string): Promise<StockBand | null>;
+  updateKonk(konk: Konk): Promise<Konk>;
+  deleteKonk(name: string): Promise<boolean>;
+  updateProd(prod: Prod): Promise<Prod>;
+  deleteProd(name: string): Promise<boolean>;
+  updateSku(sku: Sku): Promise<Sku>;
+  deleteSku(id: string): Promise<boolean>;
+  updateSkugr(skugr: Skugr): Promise<Skugr>;
+  deleteSkugr(id: string): Promise<boolean>;
   updateStockBand(band: StockBand): Promise<StockBand>;
   deleteStockBand(id: string): Promise<boolean>;
 

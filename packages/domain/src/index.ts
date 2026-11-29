@@ -33,6 +33,18 @@ export {
 } from './sliceDate.js';
 
 export {
+  RANGE_CAP_DISCOVER_DAYS,
+  RANGE_CAP_POST_CORRECT_DAYS,
+  RANGE_CAP_PATCH_DAYS,
+  rangeCapDays,
+  inclusiveSliceDaySpan,
+  assertRangeCap,
+  RangeCapError,
+  InvalidDateRangeError,
+  type RangeCapKind,
+} from './rangeCap.js';
+
+export {
   isValidSliceMetricValue,
   isFullMinusOneStockPrice,
   isFullMinusOneSlicePoint,

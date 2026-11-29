@@ -78,7 +78,7 @@ describe('Phase 5.0 API smoke', () => {
     expect(corsDenied.headers['access-control-allow-origin']).toBeUndefined();
   });
 
-  it('catalog list + seed write', async () => {
+  it('catalog list + seed write + update/delete', async () => {
     const { app } = await createTestApp();
     const token = await loginToken(app);
     const auth = { authorization: `Bearer ${token}` };
@@ -93,6 +93,55 @@ describe('Phase 5.0 API smoke', () => {
       .send({ name: 'smoke-konk', title: 'Smoke Konk' });
     expect(seeded.status).toBe(201);
     expect(seeded.body.name).toBe('smoke-konk');
+
+    const updated = await request(app).put('/catalog/konks/smoke-konk').set(auth).send({
+      id: seeded.body.id,
+      name: 'smoke-konk',
+      title: 'Smoke Konk Updated',
+      url: '',
+      imageUrl: '',
+      recountDays: [],
+    });
+    expect(updated.status).toBe(200);
+    expect(updated.body.title).toBe('Smoke Konk Updated');
+
+    const prod = await request(app)
+      .post('/catalog/prods')
+      .set(auth)
+      .send({ name: 'smoke-prod', title: 'Smoke Prod' });
+    expect(prod.status).toBe(201);
+    const prodPut = await request(app)
+      .put('/catalog/prods/smoke-prod')
+      .set(auth)
+      .send({ id: prod.body.id, name: 'smoke-prod', title: 'SP', imageUrl: '' });
+    expect(prodPut.status).toBe(200);
+    expect(prodPut.body.title).toBe('SP');
+
+    const deleted = await request(app).delete('/catalog/konks/smoke-konk').set(auth);
+    expect(deleted.status).toBe(200);
+    expect(deleted.body.ok).toBe(true);
+    expect((await request(app).get('/catalog/konks/smoke-konk').set(auth)).status).toBe(404);
+  });
+
+  it('rejects discover ranges over 93d', async () => {
+    const { app, deps } = await createTestApp();
+    const token = await loginToken(app);
+    const auth = { authorization: `Bearer ${token}` };
+    const sku = (await deps.catalog.listSkus())[0]!;
+
+    const res = await request(app)
+      .post('/corrections/pack-flips/preview')
+      .set(auth)
+      .send({
+        konk: sku.konkName,
+        productIds: [sku.productId],
+        dateFrom: '2026-01-01T00:00:00.000Z',
+        dateTo: '2026-04-04T00:00:00.000Z',
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('range_cap_exceeded');
+    expect(res.body.details.kind).toBe('discover');
+    expect(res.body.details.maxDays).toBe(93);
   });
 
   it('day meta / points + pending on fixture konk', async () => {

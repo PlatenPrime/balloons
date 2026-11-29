@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  mergeComparisonSession,
   mergeKonksWithSession,
   mergeSkusWithSession,
   readComparisonSession,
   sessionFromKonks,
+  sessionFromSkus,
   writeComparisonSession,
 } from './comparisonSession.js';
 import { parseProdDateRangeSearch, parseSelectionPieSearch } from './urlSearch.js';
@@ -57,13 +59,14 @@ describe('comparisonSession', () => {
     });
   });
 
-  it('merges sku selection from session', () => {
+  it('merges sku selection from session without reading konks prod', () => {
     const session = {
       dateFrom: '2026-07-01',
       dateTo: '2026-07-10',
       selectAll: false,
       skuIds: 'a,b',
-      prod: 'sample-prod',
+      prod: 'konks-only-prod',
+      prodName: 'sku-filter-prod',
     };
     const params = new URLSearchParams();
     const fromUrl = parseSelectionPieSearch(params);
@@ -71,7 +74,21 @@ describe('comparisonSession', () => {
     expect(merged.dateFrom).toBe('2026-07-01');
     expect(merged.skuIds).toBe('a,b');
     expect(merged.selectAll).toBe(false);
-    expect(merged.prodName).toBe('sample-prod');
+    expect(merged.prodName).toBe('sku-filter-prod');
+  });
+
+  it('does not fall back prod → prodName', () => {
+    const session = {
+      dateFrom: '2026-07-01',
+      dateTo: '2026-07-10',
+      prod: 'konks-prod',
+    };
+    const merged = mergeSkusWithSession(
+      parseSelectionPieSearch(new URLSearchParams()),
+      new URLSearchParams(),
+      session,
+    );
+    expect(merged.prodName).toBeUndefined();
   });
 
   it('builds session from konks applied', () => {
@@ -88,5 +105,34 @@ describe('comparisonSession', () => {
       dateTo: '2026-07-16',
       excludeKonks: 'air',
     });
+  });
+
+  it('builds session from skus without writing prod', () => {
+    expect(
+      sessionFromSkus({
+        dateFrom: '2026-07-14',
+        dateTo: '2026-07-16',
+        selectAll: false,
+        prodName: 'filter-prod',
+        skuIds: 's1',
+      }),
+    ).toEqual({
+      dateFrom: '2026-07-14',
+      dateTo: '2026-07-16',
+      selectAll: false,
+      prodName: 'filter-prod',
+      skuIds: 's1',
+    });
+  });
+
+  it('mergeComparisonSession keeps other-tab fields', () => {
+    const merged = mergeComparisonSession(
+      { dateFrom: '2026-07-14', dateTo: '2026-07-16', selectAll: true, prodName: 'x' },
+      { dateFrom: '2026-07-01', dateTo: '2026-07-10', prod: 'konks-prod', excludeKonks: 'air' },
+    );
+    expect(merged.prod).toBe('konks-prod');
+    expect(merged.excludeKonks).toBe('air');
+    expect(merged.prodName).toBe('x');
+    expect(merged.dateFrom).toBe('2026-07-14');
   });
 });

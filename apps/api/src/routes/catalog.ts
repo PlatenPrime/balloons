@@ -6,6 +6,10 @@ import {
   seedStockBandRequestSchema,
   stockBandBatchCorrectRequestSchema,
   stockBandDiscoverRequestSchema,
+  updateKonkRequestSchema,
+  updateProdRequestSchema,
+  updateSkuRequestSchema,
+  updateSkugrRequestSchema,
   updateStockBandRequestSchema,
 } from '@balloons/web-api-client';
 import { discoverStockBand } from '@balloons/slice-engine';
@@ -14,6 +18,7 @@ import type { AppDeps } from '../deps.js';
 import { parseWireDate, toWireDate } from '../http/dates.js';
 import { asyncHandler, HttpError } from '../http/errors.js';
 import { pathParam } from '../http/params.js';
+import { requireRangeCap } from '../http/rangeCap.js';
 import { serializeSliceJob } from '../serialize.js';
 
 let seedSeq = 0;
@@ -58,6 +63,27 @@ export function createCatalogRouter(deps: AppDeps): Router {
     }),
   );
 
+  router.put(
+    '/catalog/konks/:name',
+    asyncHandler(async (req, res) => {
+      const body = updateKonkRequestSchema.parse(req.body);
+      if (body.name !== pathParam(req, 'name')) throw new HttpError(400, 'name_mismatch');
+      const existing = await deps.catalog.getKonkByName(body.name);
+      if (!existing) throw new HttpError(404, 'konk_not_found');
+      const item = await deps.catalog.updateKonk({ ...body, id: existing.id });
+      res.status(200).json(item);
+    }),
+  );
+
+  router.delete(
+    '/catalog/konks/:name',
+    asyncHandler(async (req, res) => {
+      const ok = await deps.catalog.deleteKonk(pathParam(req, 'name'));
+      if (!ok) throw new HttpError(404, 'konk_not_found');
+      res.status(200).json({ ok: true as const });
+    }),
+  );
+
   router.get(
     '/catalog/prods',
     asyncHandler(async (_req, res) => {
@@ -86,6 +112,27 @@ export function createCatalogRouter(deps: AppDeps): Router {
         imageUrl: body.imageUrl,
       });
       res.status(201).json(item);
+    }),
+  );
+
+  router.put(
+    '/catalog/prods/:name',
+    asyncHandler(async (req, res) => {
+      const body = updateProdRequestSchema.parse(req.body);
+      if (body.name !== pathParam(req, 'name')) throw new HttpError(400, 'name_mismatch');
+      const existing = await deps.catalog.getProdByName(body.name);
+      if (!existing) throw new HttpError(404, 'prod_not_found');
+      const item = await deps.catalog.updateProd({ ...body, id: existing.id });
+      res.status(200).json(item);
+    }),
+  );
+
+  router.delete(
+    '/catalog/prods/:name',
+    asyncHandler(async (req, res) => {
+      const ok = await deps.catalog.deleteProd(pathParam(req, 'name'));
+      if (!ok) throw new HttpError(404, 'prod_not_found');
+      res.status(200).json({ ok: true as const });
     }),
   );
 
@@ -132,6 +179,27 @@ export function createCatalogRouter(deps: AppDeps): Router {
     }),
   );
 
+  router.put(
+    '/catalog/skus/:id',
+    asyncHandler(async (req, res) => {
+      const body = updateSkuRequestSchema.parse(req.body);
+      if (body.id !== pathParam(req, 'id')) throw new HttpError(400, 'id_mismatch');
+      const existing = await deps.catalog.getSkuById(body.id);
+      if (!existing) throw new HttpError(404, 'sku_not_found');
+      const item = await deps.catalog.updateSku(body);
+      res.status(200).json(item);
+    }),
+  );
+
+  router.delete(
+    '/catalog/skus/:id',
+    asyncHandler(async (req, res) => {
+      const ok = await deps.catalog.deleteSku(pathParam(req, 'id'));
+      if (!ok) throw new HttpError(404, 'sku_not_found');
+      res.status(200).json({ ok: true as const });
+    }),
+  );
+
   router.get(
     '/catalog/skugrs',
     asyncHandler(async (req, res) => {
@@ -173,6 +241,27 @@ export function createCatalogRouter(deps: AppDeps): Router {
     }),
   );
 
+  router.put(
+    '/catalog/skugrs/:id',
+    asyncHandler(async (req, res) => {
+      const body = updateSkugrRequestSchema.parse(req.body);
+      if (body.id !== pathParam(req, 'id')) throw new HttpError(400, 'id_mismatch');
+      const existing = await deps.catalog.getSkugrById(body.id);
+      if (!existing) throw new HttpError(404, 'skugr_not_found');
+      const item = await deps.catalog.updateSkugr(body);
+      res.status(200).json(item);
+    }),
+  );
+
+  router.delete(
+    '/catalog/skugrs/:id',
+    asyncHandler(async (req, res) => {
+      const ok = await deps.catalog.deleteSkugr(pathParam(req, 'id'));
+      if (!ok) throw new HttpError(404, 'skugr_not_found');
+      res.status(200).json({ ok: true as const });
+    }),
+  );
+
   router.get(
     '/catalog/stock-bands',
     asyncHandler(async (req, res) => {
@@ -189,11 +278,14 @@ export function createCatalogRouter(deps: AppDeps): Router {
       const body = stockBandDiscoverRequestSchema.parse(req.body);
       const band = await deps.catalog.getStockBandById(body.bandId);
       if (!band) throw new HttpError(404, 'stock_band_not_found');
+      const dateFrom = parseWireDate(body.dateFrom);
+      const dateTo = parseWireDate(body.dateTo);
+      requireRangeCap(dateFrom, dateTo, 'discover');
       const result = await discoverStockBand({
         band,
         productIds: body.productIds,
-        dateFrom: parseWireDate(body.dateFrom),
-        dateTo: parseWireDate(body.dateTo),
+        dateFrom,
+        dateTo,
         slices: deps.slices,
       });
       res.status(200).json({
@@ -212,12 +304,15 @@ export function createCatalogRouter(deps: AppDeps): Router {
       const body = stockBandBatchCorrectRequestSchema.parse(req.body);
       const band = await deps.catalog.getStockBandById(body.bandId);
       if (!band) throw new HttpError(404, 'stock_band_not_found');
+      const dateFrom = parseWireDate(body.dateFrom);
+      const dateTo = parseWireDate(body.dateTo);
+      requireRangeCap(dateFrom, dateTo, 'patch');
       const job = deps.sliceJobs.create({
         kind: 'stock-band.batch-correct',
         bandId: body.bandId,
         productIds: body.productIds,
-        dateFrom: parseWireDate(body.dateFrom),
-        dateTo: parseWireDate(body.dateTo),
+        dateFrom,
+        dateTo,
       });
       res.status(202).json(serializeSliceJob(job));
     }),

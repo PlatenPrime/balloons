@@ -1,8 +1,16 @@
-import { WebApiClientError } from '@balloons/web-api-client';
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
-import { DEFAULT_SLICE_DAY, DEFAULT_SLICE_KONK } from '../lib/urlSearch.js';
+import { KonkNameSelect } from '../components/KonkNameSelect.js';
+import { formatApiError } from '../lib/apiError.js';
+import { validateRangeCap } from '../lib/rangeCap.js';
+import {
+  dateInputToWireDay,
+  parseCorrectionsSearch,
+  wireDayToDateInput,
+  writeCorrectionsSearch,
+} from '../lib/urlSearch.js';
 import {
   PageHeader,
   Banner,
@@ -33,34 +41,81 @@ function asDiscover(value: unknown): DiscoverResult | null {
 }
 
 export function BandSpikePage() {
-  const [konk, setKonk] = useState(DEFAULT_SLICE_KONK);
-  const [productIdsText, setProductIdsText] = useState('');
-  const [dateFrom, setDateFrom] = useState(DEFAULT_SLICE_DAY);
-  const [dateTo, setDateTo] = useState(DEFAULT_SLICE_DAY);
-  const [stockMin, setStockMin] = useState('50');
-  const [stockMax, setStockMax] = useState('99');
-  const [normalMax, setNormalMax] = useState('20');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = parseCorrectionsSearch(searchParams);
+
+  const [draftKonk, setDraftKonk] = useState(filters.konk);
+  const [draftProductIds, setDraftProductIds] = useState(filters.productIds);
+  const [draftFrom, setDraftFrom] = useState(filters.dateFrom);
+  const [draftTo, setDraftTo] = useState(filters.dateTo);
+  const [draftStockMin, setDraftStockMin] = useState(filters.stockMin ?? '50');
+  const [draftStockMax, setDraftStockMax] = useState(filters.stockMax ?? '99');
+  const [draftNormalMax, setDraftNormalMax] = useState(filters.normalMax ?? '20');
+  const [hasRun, setHasRun] = useState(false);
   const [selectedProductId, setSelectedProductId] = useState('');
   const [discover, setDiscover] = useState<DiscoverResult | null>(null);
   const [correctSummary, setCorrectSummary] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const productIds = productIdsText
+  useEffect(() => {
+    setDraftKonk(filters.konk);
+    setDraftProductIds(filters.productIds);
+    setDraftFrom(filters.dateFrom);
+    setDraftTo(filters.dateTo);
+    setDraftStockMin(filters.stockMin ?? '50');
+    setDraftStockMax(filters.stockMax ?? '99');
+    setDraftNormalMax(filters.normalMax ?? '20');
+    setHasRun(false);
+    setDiscover(null);
+    setCorrectSummary(null);
+    setSelectedProductId('');
+  }, [
+    filters.konk,
+    filters.productIds,
+    filters.dateFrom,
+    filters.dateTo,
+    filters.stockMin,
+    filters.stockMax,
+    filters.normalMax,
+  ]);
+
+  const productIds = filters.productIds
     .split(/[\s,]+/)
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const discoverMutation = useMutation({
-    mutationFn: () =>
-      api.discoverBandSpike({
-        konk,
-        productIds,
-        dateFrom,
-        dateTo,
-        stockMin: Number(stockMin),
-        stockMax: Number(stockMax),
-        normalMax: Number(normalMax),
+  const stockMin = Number(filters.stockMin ?? '50');
+  const stockMax = Number(filters.stockMax ?? '99');
+  const normalMax = Number(filters.normalMax ?? '20');
+
+  const applyFilters = () => {
+    setSearchParams(
+      writeCorrectionsSearch({
+        konk: draftKonk,
+        productIds: draftProductIds,
+        dateFrom: draftFrom,
+        dateTo: draftTo,
+        stockMin: draftStockMin,
+        stockMax: draftStockMax,
+        normalMax: draftNormalMax,
       }),
+    );
+  };
+
+  const discoverMutation = useMutation({
+    mutationFn: () => {
+      const capError = validateRangeCap(filters.dateFrom, filters.dateTo, 'discover');
+      if (capError) throw new Error(capError);
+      return api.discoverBandSpike({
+        konk: filters.konk,
+        productIds,
+        dateFrom: filters.dateFrom,
+        dateTo: filters.dateTo,
+        stockMin,
+        stockMax,
+        normalMax,
+      });
+    },
     onSuccess: (raw) => {
       setError(null);
       setCorrectSummary(null);
@@ -70,28 +125,32 @@ export function BandSpikePage() {
         return;
       }
       setDiscover(parsed);
+      setHasRun(true);
       const first = parsed.items[0];
       if (first) setSelectedProductId(first.productId);
     },
     onError: (err) => {
-      setError(err instanceof WebApiClientError ? err.message : 'Discover failed');
+      setError(formatApiError(err, err instanceof Error ? err.message : 'Discover failed'));
     },
   });
 
   const correctMutation = useMutation({
-    mutationFn: (apply: boolean) =>
-      api.correctBandSpike({
-        konk,
+    mutationFn: (apply: boolean) => {
+      const capError = validateRangeCap(filters.dateFrom, filters.dateTo, 'post-correct');
+      if (capError) throw new Error(capError);
+      return api.correctBandSpike({
+        konk: filters.konk,
         productId: selectedProductId,
-        dateFrom,
-        dateTo,
+        dateFrom: filters.dateFrom,
+        dateTo: filters.dateTo,
         band: {
-          bandMin: Number(stockMin),
-          bandMax: Number(stockMax),
-          normalMax: Number(normalMax),
+          bandMin: stockMin,
+          bandMax: stockMax,
+          normalMax,
         },
         apply,
-      }),
+      });
+    },
     onSuccess: (raw, apply) => {
       setError(null);
       const result = raw as { applied?: number; preview?: { patches?: unknown[] } };
@@ -102,7 +161,7 @@ export function BandSpikePage() {
       );
     },
     onError: (err) => {
-      setError(err instanceof WebApiClientError ? err.message : 'Correct failed');
+      setError(formatApiError(err, err instanceof Error ? err.message : 'Correct failed'));
     },
   });
 
@@ -110,39 +169,53 @@ export function BandSpikePage() {
     <div className="space-y-4">
       <PageHeader
         title="Band-spike"
-        description="Discover stock spikes in band → preview / correct"
+        description="Discover spikes (≤93d) → correct (≤31d post-correct)"
+        actions={
+          <Link className="text-sm text-accent underline" to="/slices">
+            ← Day slices
+          </Link>
+        }
       />
 
       <div className="grid gap-3 bb-glass rounded-xl p-4 md:grid-cols-3">
-        <Field label="konk">
-          <TextInput value={konk} onChange={(e) => setKonk(e.target.value)} />
+        <Field label="Konk">
+          <KonkNameSelect value={draftKonk} onChange={(e) => setDraftKonk(e.target.value)} />
         </Field>
         <Field label="dateFrom">
-          <TextInput value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+          <TextInput
+            type="date"
+            value={wireDayToDateInput(draftFrom)}
+            onChange={(e) => setDraftFrom(dateInputToWireDay(e.target.value))}
+          />
         </Field>
         <Field label="dateTo">
-          <TextInput value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+          <TextInput
+            type="date"
+            value={wireDayToDateInput(draftTo)}
+            onChange={(e) => setDraftTo(dateInputToWireDay(e.target.value))}
+          />
         </Field>
         <Field label="stockMin">
-          <TextInput value={stockMin} onChange={(e) => setStockMin(e.target.value)} />
+          <TextInput value={draftStockMin} onChange={(e) => setDraftStockMin(e.target.value)} />
         </Field>
         <Field label="stockMax">
-          <TextInput value={stockMax} onChange={(e) => setStockMax(e.target.value)} />
+          <TextInput value={draftStockMax} onChange={(e) => setDraftStockMax(e.target.value)} />
         </Field>
         <Field label="normalMax">
-          <TextInput value={normalMax} onChange={(e) => setNormalMax(e.target.value)} />
+          <TextInput value={draftNormalMax} onChange={(e) => setDraftNormalMax(e.target.value)} />
         </Field>
         <div className="md:col-span-3">
           <Field label="productIds">
             <TextTextarea
-              value={productIdsText}
-              onChange={(e) => setProductIdsText(e.target.value)}
+              value={draftProductIds}
+              onChange={(e) => setDraftProductIds(e.target.value)}
             />
           </Field>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
+        <Button onClick={applyFilters}>Apply filters</Button>
         <Button
           variant="primary"
           disabled={discoverMutation.isPending || productIds.length === 0}
@@ -151,14 +224,14 @@ export function BandSpikePage() {
           Discover
         </Button>
         <Button
-          disabled={!selectedProductId || correctMutation.isPending}
+          disabled={!hasRun || !selectedProductId || correctMutation.isPending}
           onClick={() => correctMutation.mutate(false)}
         >
           Preview correct
         </Button>
         <Button
           variant="danger"
-          disabled={!selectedProductId || correctMutation.isPending}
+          disabled={!hasRun || !selectedProductId || correctMutation.isPending}
           onClick={() => correctMutation.mutate(true)}
         >
           Apply correct
@@ -168,7 +241,7 @@ export function BandSpikePage() {
       {error ? <Banner tone="error">{error}</Banner> : null}
       {correctSummary ? <Banner tone="success">{correctSummary}</Banner> : null}
 
-      {discover ? (
+      {hasRun && discover ? (
         <TableShell>
           <thead className="border-b border-surface-border bg-foreground/5">
             <tr>
@@ -199,7 +272,9 @@ export function BandSpikePage() {
             )}
           </tbody>
         </TableShell>
-      ) : null}
+      ) : (
+        <Banner tone="info">Set filters, then Discover (not auto-run on load).</Banner>
+      )}
 
       {selectedProductId ? (
         <Banner tone="info">

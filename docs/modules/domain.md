@@ -17,7 +17,8 @@ Ids are plain strings (sandbox-friendly; not ObjectId).
 
 ## Ports
 
-- `CatalogStore` — read + seed + stock-band `updateStockBand` / `deleteStockBand`
+- `CatalogStore` — read + seed + update/delete for konks/prods/skus/skugrs/stock-bands
+- Range caps — `assertRangeCap` / `RANGE_CAP_*_DAYS` (93 discover / 31 post-correct / 366 patch)
 - `SliceStore` — points by `(konkName, productId, date)` + day-meta + `listPointsForProductRange`
 - `ManufacturerDaySalesStore` — materialize replace/list for manufacturer day sales
 - `PageSource.getSkuPageHtml(konk, url)` / `getSkugrPageHtml(konk, url)` — HTML source (`FixturePageSource` in `@balloons/browser` for sandbox/CI)

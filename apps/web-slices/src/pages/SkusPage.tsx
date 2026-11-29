@@ -1,8 +1,10 @@
-import { WebApiClientError } from '@balloons/web-api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
+import { KonkNameSelect } from '../components/KonkNameSelect.js';
+import { ProdNameSelect } from '../components/ProdNameSelect.js';
+import { formatApiError } from '../lib/apiError.js';
 import {
   PageHeader,
   QueryState,
@@ -27,7 +29,7 @@ export function SkusPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [konkName, setKonkName] = useState('air');
+  const [konkName, setKonkName] = useState('');
   const [prodName, setProdName] = useState('');
   const [productId, setProductId] = useState('');
   const [title, setTitle] = useState('');
@@ -42,7 +44,7 @@ export function SkusPage() {
       }),
   });
 
-  const seedMutation = useMutation({
+  const createMutation = useMutation({
     mutationFn: () =>
       api.seedSku({
         konkName,
@@ -56,9 +58,7 @@ export function SkusPage() {
       setProductId('');
       await queryClient.invalidateQueries({ queryKey: ['catalog', 'skus'] });
     },
-    onError: (err) => {
-      setError(err instanceof WebApiClientError ? err.message : 'Seed failed');
-    },
+    onError: (err) => setError(formatApiError(err, 'Create failed')),
   });
 
   return (
@@ -66,8 +66,9 @@ export function SkusPage() {
       <PageHeader title="Competitor SKUs" description="Catalog SKUs" />
 
       <div className="flex flex-wrap items-end gap-3 bb-glass rounded-xl p-3">
-        <Field label="konkName">
-          <TextInput
+        <Field label="Konk">
+          <KonkNameSelect
+            allowEmpty
             value={filters.konkName ?? ''}
             onChange={(e) =>
               setSearchParams(
@@ -105,6 +106,9 @@ export function SkusPage() {
         isLoading={listQuery.isLoading}
         error={listQuery.error}
         isEmpty={listQuery.data?.items.length === 0}
+        emptyMessage="No SKUs match filters"
+        variant="table"
+        onRetry={() => void listQuery.refetch()}
       >
         {listQuery.data ? (
           <TableShell>
@@ -141,13 +145,13 @@ export function SkusPage() {
       </QueryState>
 
       <section className="space-y-3 bb-glass rounded-xl p-4">
-        <h2 className="text-sm font-semibold text-foreground">Seed SKU</h2>
+        <h2 className="text-sm font-semibold text-foreground">Create SKU</h2>
         <div className="grid gap-3 md:grid-cols-2">
-          <Field label="konkName">
-            <TextInput value={konkName} onChange={(e) => setKonkName(e.target.value)} />
+          <Field label="Konk">
+            <KonkNameSelect value={konkName} onChange={(e) => setKonkName(e.target.value)} />
           </Field>
-          <Field label="prodName">
-            <TextInput value={prodName} onChange={(e) => setProdName(e.target.value)} />
+          <Field label="Prod">
+            <ProdNameSelect value={prodName} onChange={(e) => setProdName(e.target.value)} />
           </Field>
           <Field label="productId">
             <TextInput value={productId} onChange={(e) => setProductId(e.target.value)} />
@@ -158,10 +162,10 @@ export function SkusPage() {
         </div>
         <Button
           variant="primary"
-          disabled={!konkName || !prodName || !productId || !title || seedMutation.isPending}
-          onClick={() => seedMutation.mutate()}
+          disabled={!konkName || !prodName || !productId || !title || createMutation.isPending}
+          onClick={() => createMutation.mutate()}
         >
-          Seed
+          Create
         </Button>
         {error ? <Banner tone="error">{error}</Banner> : null}
       </section>

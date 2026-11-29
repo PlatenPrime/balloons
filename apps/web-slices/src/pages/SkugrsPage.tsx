@@ -1,8 +1,10 @@
-import { WebApiClientError } from '@balloons/web-api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
+import { KonkNameSelect } from '../components/KonkNameSelect.js';
+import { ProdNameSelect } from '../components/ProdNameSelect.js';
+import { formatApiError } from '../lib/apiError.js';
 import {
   PageHeader,
   QueryState,
@@ -41,16 +43,14 @@ export function SkugrsPage() {
       }),
   });
 
-  const seedMutation = useMutation({
+  const createMutation = useMutation({
     mutationFn: () => api.seedSkugr({ konkName, prodName, title }),
     onSuccess: async () => {
       setError(null);
       setTitle('');
       await queryClient.invalidateQueries({ queryKey: ['catalog', 'skugrs'] });
     },
-    onError: (err) => {
-      setError(err instanceof WebApiClientError ? err.message : 'Seed failed');
-    },
+    onError: (err) => setError(formatApiError(err, 'Create failed')),
   });
 
   return (
@@ -58,8 +58,9 @@ export function SkugrsPage() {
       <PageHeader title="Skugrs" description="Product groups" />
 
       <div className="flex flex-wrap items-end gap-3 bb-glass rounded-xl p-3">
-        <Field label="konkName">
-          <TextInput
+        <Field label="Konk">
+          <KonkNameSelect
+            allowEmpty
             value={filters.konkName ?? ''}
             onChange={(e) =>
               setSearchParams(
@@ -97,6 +98,9 @@ export function SkugrsPage() {
         isLoading={listQuery.isLoading}
         error={listQuery.error}
         isEmpty={listQuery.data?.items.length === 0}
+        emptyMessage="No skugrs match filters"
+        variant="table"
+        onRetry={() => void listQuery.refetch()}
       >
         {listQuery.data ? (
           <TableShell>
@@ -133,24 +137,24 @@ export function SkugrsPage() {
       </QueryState>
 
       <section className="space-y-3 bb-glass rounded-xl p-4">
-        <h2 className="text-sm font-semibold text-foreground">Seed skugr</h2>
+        <h2 className="text-sm font-semibold text-foreground">Create skugr</h2>
         <div className="grid gap-3 md:grid-cols-3">
-          <Field label="konkName">
-            <TextInput value={konkName} onChange={(e) => setKonkName(e.target.value)} />
+          <Field label="Konk">
+            <KonkNameSelect value={konkName} onChange={(e) => setKonkName(e.target.value)} />
           </Field>
-          <Field label="prodName">
-            <TextInput value={prodName} onChange={(e) => setProdName(e.target.value)} />
+          <Field label="Prod">
+            <ProdNameSelect value={prodName} onChange={(e) => setProdName(e.target.value)} />
           </Field>
-          <Field label="title">
+          <Field label="Title">
             <TextInput value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
         </div>
         <Button
           variant="primary"
-          disabled={!konkName || !prodName || !title || seedMutation.isPending}
-          onClick={() => seedMutation.mutate()}
+          disabled={!konkName || !prodName || !title || createMutation.isPending}
+          onClick={() => createMutation.mutate()}
         >
-          Seed
+          Create
         </Button>
         {error ? <Banner tone="error">{error}</Banner> : null}
       </section>

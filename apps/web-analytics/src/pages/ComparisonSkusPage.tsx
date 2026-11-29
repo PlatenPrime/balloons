@@ -21,6 +21,7 @@ import {
 import { api } from '../api/client.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
 import {
+  mergeComparisonSession,
   mergeSkusWithSession,
   readComparisonSession,
   sessionFromSkus,
@@ -100,7 +101,7 @@ export function ComparisonSkusPage() {
         actions={
           <ApplyFiltersButton
             onClick={() => {
-              writeComparisonSession(sessionFromSkus(draft));
+              writeComparisonSession(mergeComparisonSession(sessionFromSkus(draft)));
               setSearchParams(writeSelectionPieSearch(draft));
             }}
           />

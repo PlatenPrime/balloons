@@ -1,8 +1,8 @@
-import { WebApiClientError } from '@balloons/web-api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client.js';
+import { formatApiError } from '../lib/apiError.js';
 import {
   PageHeader,
   QueryState,
@@ -27,7 +27,7 @@ export function KonksPage() {
     queryFn: () => api.listKonks(),
   });
 
-  const seedMutation = useMutation({
+  const createMutation = useMutation({
     mutationFn: () => api.seedKonk({ name, title, url }),
     onSuccess: async () => {
       setName('');
@@ -37,19 +37,21 @@ export function KonksPage() {
       await queryClient.invalidateQueries({ queryKey: ['catalog', 'konks'] });
     },
     onError: (err) => {
-      setError(err instanceof WebApiClientError ? err.message : 'Seed failed');
+      setError(formatApiError(err, 'Create failed'));
     },
   });
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Konks" description="Competitor catalog (list + seed)" />
+      <PageHeader title="Konks" description="Competitor catalog" />
 
       <QueryState
         isLoading={konksQuery.isLoading}
         error={konksQuery.error}
         isEmpty={konksQuery.data?.items.length === 0}
-        emptyMessage="No konks seeded"
+        emptyMessage="No konks yet — create one below"
+        variant="table"
+        onRetry={() => void konksQuery.refetch()}
       >
         {konksQuery.data ? (
           <TableShell>
@@ -78,7 +80,7 @@ export function KonksPage() {
       </QueryState>
 
       <section className="space-y-3 bb-glass rounded-xl p-4">
-        <h2 className="text-sm font-semibold text-foreground">Seed konk</h2>
+        <h2 className="text-sm font-semibold text-foreground">Create konk</h2>
         <div className="grid gap-3 md:grid-cols-3">
           <Field label="Name">
             <TextInput value={name} onChange={(e) => setName(e.target.value)} />
@@ -92,10 +94,10 @@ export function KonksPage() {
         </div>
         <Button
           variant="primary"
-          disabled={!name || !title || seedMutation.isPending}
-          onClick={() => seedMutation.mutate()}
+          disabled={!name || !title || createMutation.isPending}
+          onClick={() => createMutation.mutate()}
         >
-          Seed
+          Create
         </Button>
         {error ? <Banner tone="error">{error}</Banner> : null}
       </section>

@@ -83,4 +83,45 @@ describe('in-memory catalog + slices', () => {
     expect(await world.catalog.getStockBandById(world.stockBand.id)).toBeNull();
     expect(await world.catalog.deleteStockBand(world.stockBand.id)).toBe(false);
   });
+
+  it('updates and deletes konks, prods, skus, skugrs', async () => {
+    const world = await createSeededWorld();
+
+    const konk = await world.catalog.updateKonk({
+      ...world.konk,
+      title: 'Air Updated',
+    });
+    expect(konk.title).toBe('Air Updated');
+    expect(await world.catalog.getKonkByName(world.konk.name)).toEqual(konk);
+
+    const prod = await world.catalog.updateProd({
+      ...world.prod,
+      title: 'Prod Updated',
+    });
+    expect(prod.title).toBe('Prod Updated');
+
+    const sku = await world.catalog.updateSku({
+      ...world.sku,
+      title: 'SKU Updated',
+      isInvalid: true,
+    });
+    expect(sku.isInvalid).toBe(true);
+    expect(await world.catalog.getSkuByProductId(world.sku.productId)).toEqual(sku);
+
+    const skugr = await world.catalog.updateSkugr({
+      ...world.skugr,
+      title: 'Group Updated',
+      isSliced: false,
+    });
+    expect(skugr.isSliced).toBe(false);
+
+    expect(await world.catalog.deleteSku(world.sku.id)).toBe(true);
+    expect(await world.catalog.getSkuById(world.sku.id)).toBeNull();
+    expect(await world.catalog.getSkuByProductId(world.sku.productId)).toBeNull();
+
+    expect(await world.catalog.deleteSkugr(world.skugr.id)).toBe(true);
+    expect(await world.catalog.deleteProd(world.prod.name)).toBe(true);
+    expect(await world.catalog.deleteKonk(world.konk.name)).toBe(true);
+    expect(await world.catalog.getKonkByName(world.konk.name)).toBeNull();
+  });
 });

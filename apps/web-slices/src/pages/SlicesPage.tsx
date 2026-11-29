@@ -1,12 +1,19 @@
-import { WebApiClientError } from '@balloons/web-api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { JobStatusBadge } from '../components/JobStatusBadge.js';
+import { KonkNameSelect } from '../components/KonkNameSelect.js';
 import { useSliceJobPoll } from '../hooks/useSliceJobPoll.js';
+import { formatApiError } from '../lib/apiError.js';
 import { filterInvalidDayPoints, isInvalidSlicePoint } from '../lib/invalidPoints.js';
-import { parseSlicesSearch, writeSlicesSearch } from '../lib/urlSearch.js';
+import {
+  buildCorrectionsHref,
+  dateInputToWireDay,
+  parseSlicesSearch,
+  wireDayToDateInput,
+  writeSlicesSearch,
+} from '../lib/urlSearch.js';
 import {
   PageHeader,
   QueryState,
@@ -60,7 +67,7 @@ export function SlicesPage() {
       void queryClient.invalidateQueries({ queryKey: ['slice-jobs'] });
     },
     onError: (err) => {
-      setActionError(err instanceof WebApiClientError ? err.message : 'Job create failed');
+      setActionError(formatApiError(err, 'Job create failed'));
     },
   });
 
@@ -71,7 +78,7 @@ export function SlicesPage() {
       void queryClient.invalidateQueries({ queryKey: ['slice-jobs'] });
     },
     onError: (err) => {
-      setActionError(err instanceof WebApiClientError ? err.message : 'Cancel failed');
+      setActionError(formatApiError(err, 'Cancel failed'));
     },
   });
 
@@ -86,7 +93,7 @@ export function SlicesPage() {
       invalidateDay();
     },
     onError: (err) => {
-      setActionError(err instanceof WebApiClientError ? err.message : 'putPoint failed');
+      setActionError(formatApiError(err, 'putPoint failed'));
     },
   });
 
@@ -96,33 +103,65 @@ export function SlicesPage() {
   }, [pointsQuery.data?.items, onlyInvalid]);
 
   const meta = metaQuery.data;
+  const packFlipsHref = buildCorrectionsHref('/pack-flips', {
+    konk,
+    dateFrom: day,
+    dateTo: day,
+    productIds: editProductId,
+  });
+  const bandSpikeHref = buildCorrectionsHref('/band-spike', {
+    konk,
+    dateFrom: day,
+    dateTo: day,
+    productIds: editProductId,
+  });
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Day slices"
-        description="Status, invalid points, sliceJobs run / compensation / cancel"
+        description="Day monitor — run, invalid points, compensation, post-corrections"
         actions={
-          <Link className="text-sm text-accent underline" to="/jobs">
-            All jobs →
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link className="text-sm text-accent underline" to={packFlipsHref}>
+              Pack-flips
+            </Link>
+            <Link className="text-sm text-accent underline" to={bandSpikeHref}>
+              Band-spike
+            </Link>
+            <Link className="text-sm text-accent underline" to="/stock-bands">
+              Stock-bands
+            </Link>
+            <Link
+              className="text-sm text-accent underline"
+              to={`/jobs?konk=${encodeURIComponent(konk)}`}
+            >
+              Jobs →
+            </Link>
+          </div>
         }
       />
 
       <div className="flex flex-wrap items-end gap-3 bb-glass rounded-xl p-3">
-        <Field label="konk">
-          <TextInput
+        <Field label="Konk">
+          <KonkNameSelect
             value={konk}
             onChange={(e) =>
-              setSearchParams(writeSlicesSearch({ konk: e.target.value || 'air', day }))
+              setSearchParams(writeSlicesSearch({ konk: e.target.value || konk, day }))
             }
           />
         </Field>
-        <Field label="day (wire)" hint="ISO or YYYY-MM-DD">
+        <Field label="Day">
           <TextInput
-            value={day}
+            type="date"
+            value={wireDayToDateInput(day)}
             onChange={(e) =>
-              setSearchParams(writeSlicesSearch({ konk, day: e.target.value || day }))
+              setSearchParams(
+                writeSlicesSearch({
+                  konk,
+                  day: dateInputToWireDay(e.target.value || wireDayToDateInput(day)),
+                }),
+              )
             }
           />
         </Field>
@@ -159,7 +198,11 @@ export function SlicesPage() {
 
       <section className="space-y-2 bb-glass rounded-xl p-4">
         <h2 className="text-sm font-semibold text-foreground">Day meta</h2>
-        <QueryState isLoading={metaQuery.isLoading} error={metaQuery.error}>
+        <QueryState
+          isLoading={metaQuery.isLoading}
+          error={metaQuery.error}
+          onRetry={() => void metaQuery.refetch()}
+        >
           {meta === null ? (
             <p className="text-sm text-muted">No meta for this day yet</p>
           ) : meta ? (
@@ -203,6 +246,8 @@ export function SlicesPage() {
           error={pointsQuery.error}
           isEmpty={points.length === 0}
           emptyMessage={onlyInvalid ? 'No invalid points' : 'No points'}
+          variant="table"
+          onRetry={() => void pointsQuery.refetch()}
         >
           <TableShell>
             <thead className="border-b border-surface-border bg-foreground/5">
@@ -227,15 +272,39 @@ export function SlicesPage() {
                     <Td className="font-mono">{row.point.price}</Td>
                     <Td>{String(invalid)}</Td>
                     <Td>
-                      <Button
-                        onClick={() => {
-                          setEditProductId(row.productId);
-                          setEditStock(String(row.point.stock));
-                          setEditPrice(String(row.point.price));
-                        }}
-                      >
-                        Edit
-                      </Button>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          onClick={() => {
+                            setEditProductId(row.productId);
+                            setEditStock(String(row.point.stock));
+                            setEditPrice(String(row.point.price));
+                          }}
+                        >
+                          Edit
+                        </Button>
+                        <Link
+                          className="text-xs text-accent underline"
+                          to={buildCorrectionsHref('/pack-flips', {
+                            konk,
+                            productIds: row.productId,
+                            dateFrom: day,
+                            dateTo: day,
+                          })}
+                        >
+                          Pack-flip
+                        </Link>
+                        <Link
+                          className="text-xs text-accent underline"
+                          to={buildCorrectionsHref('/band-spike', {
+                            konk,
+                            productIds: row.productId,
+                            dateFrom: day,
+                            dateTo: day,
+                          })}
+                        >
+                          Band-spike
+                        </Link>
+                      </div>
                     </Td>
                   </tr>
                 );

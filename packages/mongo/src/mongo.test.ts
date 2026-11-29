@@ -101,6 +101,22 @@ describe('@balloons/mongo adapters', () => {
       await expect(catalog.seedStockBand({} as never)).rejects.toBeInstanceOf(
         AnalyticsWriteBannedError,
       );
+      await expect(catalog.updateKonk({} as never)).rejects.toBeInstanceOf(
+        AnalyticsWriteBannedError,
+      );
+      await expect(catalog.deleteKonk('x')).rejects.toBeInstanceOf(AnalyticsWriteBannedError);
+      await expect(catalog.updateProd({} as never)).rejects.toBeInstanceOf(
+        AnalyticsWriteBannedError,
+      );
+      await expect(catalog.deleteProd('x')).rejects.toBeInstanceOf(AnalyticsWriteBannedError);
+      await expect(catalog.updateSku({} as never)).rejects.toBeInstanceOf(
+        AnalyticsWriteBannedError,
+      );
+      await expect(catalog.deleteSku('x')).rejects.toBeInstanceOf(AnalyticsWriteBannedError);
+      await expect(catalog.updateSkugr({} as never)).rejects.toBeInstanceOf(
+        AnalyticsWriteBannedError,
+      );
+      await expect(catalog.deleteSkugr('x')).rejects.toBeInstanceOf(AnalyticsWriteBannedError);
       await expect(catalog.updateStockBand({} as never)).rejects.toBeInstanceOf(
         AnalyticsWriteBannedError,
       );
@@ -213,7 +229,7 @@ describe('@balloons/mongo adapters', () => {
       expect(rows).toHaveLength(0);
     });
 
-    it('seeds catalog and updates/deletes stock bands', async () => {
+    it('seeds catalog and updates/deletes entities including stock bands', async () => {
       const catalog = createMongoCatalogStore(mongo.db);
       const seeded = await catalog.seedKonk({
         id: 'konk-local',
@@ -225,6 +241,44 @@ describe('@balloons/mongo adapters', () => {
       });
       expect(seeded.id).toHaveLength(24);
       expect(await catalog.getKonkByName('latex')).toMatchObject({ name: 'latex' });
+
+      const updatedKonk = await catalog.updateKonk({
+        ...seeded,
+        title: 'Latex Updated',
+      });
+      expect(updatedKonk.title).toBe('Latex Updated');
+
+      const prod = await catalog.seedProd({
+        id: 'prod-local',
+        name: 'latex-prod',
+        title: 'Latex Prod',
+        imageUrl: '',
+      });
+      expect((await catalog.updateProd({ ...prod, title: 'LP' })).title).toBe('LP');
+
+      const sku = await catalog.seedSku({
+        id: 'sku-local',
+        konkName: 'latex',
+        prodName: 'latex-prod',
+        productId: 'latex-P9',
+        artikul: 'A9',
+        title: 'Latex SKU',
+        url: '',
+        imageUrl: '',
+        isInvalid: false,
+      });
+      expect((await catalog.updateSku({ ...sku, isInvalid: true })).isInvalid).toBe(true);
+
+      const skugr = await catalog.seedSkugr({
+        id: 'skugr-local',
+        konkName: 'latex',
+        prodName: 'latex-prod',
+        title: 'Latex Group',
+        url: '',
+        isSliced: true,
+        skuIds: [sku.id],
+      });
+      expect((await catalog.updateSkugr({ ...skugr, isSliced: false })).isSliced).toBe(false);
 
       const band = await catalog.seedStockBand({
         id: 'band-local',
@@ -240,6 +294,12 @@ describe('@balloons/mongo adapters', () => {
       expect(updated.stockMin).toBe(12);
       expect(await catalog.deleteStockBand(band.id)).toBe(true);
       expect(await catalog.getStockBandById(band.id)).toBeNull();
+
+      expect(await catalog.deleteSkugr(skugr.id)).toBe(true);
+      expect(await catalog.deleteSku(sku.id)).toBe(true);
+      expect(await catalog.deleteProd(prod.name)).toBe(true);
+      expect(await catalog.deleteKonk(seeded.name)).toBe(true);
+      expect(await catalog.getKonkByName('latex')).toBeNull();
     });
   });
 });

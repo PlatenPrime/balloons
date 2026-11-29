@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthContext.js';
 const navItems = [
   { to: '/health', label: 'Health' },
   { to: '/konks', label: 'Konks' },
+  { to: '/prods', label: 'Prods' },
   { to: '/skugrs', label: 'Skugrs' },
   { to: '/skus', label: 'Skus' },
   { to: '/slices', label: 'Slices' },

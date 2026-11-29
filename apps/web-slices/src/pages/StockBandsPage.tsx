@@ -1,8 +1,9 @@
-import { WebApiClientError } from '@balloons/web-api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
+import { KonkNameSelect } from '../components/KonkNameSelect.js';
+import { formatApiError } from '../lib/apiError.js';
 import { parseCatalogListSearch, writeCatalogListSearch } from '../lib/urlSearch.js';
 import {
   PageHeader,
@@ -22,12 +23,18 @@ export function StockBandsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [konkName, setKonkName] = useState('air');
-  const [konkTitle, setKonkTitle] = useState('Air');
+  const [konkName, setKonkName] = useState('');
+  const [konkTitle, setKonkTitle] = useState('');
   const [stockMin, setStockMin] = useState('50');
   const [stockMax, setStockMax] = useState('99');
   const [normalMax, setNormalMax] = useState('20');
   const [error, setError] = useState<string | null>(null);
+
+  const konksQuery = useQuery({
+    queryKey: ['catalog', 'konks'],
+    queryFn: () => api.listKonks(),
+    staleTime: 5 * 60_000,
+  });
 
   const listQuery = useQuery({
     queryKey: ['catalog', 'stock-bands', filters.konkName],
@@ -48,7 +55,7 @@ export function StockBandsPage() {
       await queryClient.invalidateQueries({ queryKey: ['catalog', 'stock-bands'] });
     },
     onError: (err) => {
-      setError(err instanceof WebApiClientError ? err.message : 'Seed failed');
+      setError(formatApiError(err, 'Create failed'));
     },
   });
 
@@ -57,8 +64,9 @@ export function StockBandsPage() {
       <PageHeader title="Stock bands" description="Anomalous stock bands CRUD" />
 
       <div className="flex flex-wrap items-end gap-3 bb-glass rounded-xl p-3">
-        <Field label="konkName filter">
-          <TextInput
+        <Field label="Konk filter">
+          <KonkNameSelect
+            allowEmpty
             value={filters.konkName ?? ''}
             onChange={(e) => {
               const next = writeCatalogListSearch(
@@ -112,8 +120,16 @@ export function StockBandsPage() {
       <section className="space-y-3 bb-glass rounded-xl p-4">
         <h2 className="text-sm font-semibold text-foreground">Create stock band</h2>
         <div className="grid gap-3 md:grid-cols-3">
-          <Field label="konk.name">
-            <TextInput value={konkName} onChange={(e) => setKonkName(e.target.value)} />
+          <Field label="Konk">
+            <KonkNameSelect
+              value={konkName}
+              onChange={(e) => {
+                const next = e.target.value;
+                setKonkName(next);
+                const match = (konksQuery.data?.items ?? []).find((k) => k.name === next);
+                if (match) setKonkTitle(match.title);
+              }}
+            />
           </Field>
           <Field label="konk.title">
             <TextInput value={konkTitle} onChange={(e) => setKonkTitle(e.target.value)} />

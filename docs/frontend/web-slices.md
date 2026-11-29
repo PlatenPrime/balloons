@@ -1,13 +1,12 @@
 # web-slices (ops)
 
 Приложение: `apps/web-slices`.  
-Phases: **5.1** scaffold → **5.2** ops (закрыта).  
+Phases: **5.1** scaffold → **5.2** ops → **9** product UX (закрыта).  
 Общий клиент: `packages/web-api-client`. API: [../api/README.md](../api/README.md).
 
 ## Цель
 
-Человеком управляемые срезы: catalog, день среза, коррекции, bands/pack-flips, client-ingest.  
-CRUD каталога живёт здесь (seed API для справочников; полный CRUD у stock-bands); analytics только читает справочники.
+Операторский продукт на local Mongo: catalog CRUD, day monitor, jobs, corrections (hasRun + range caps), client-ingest. Analytics только читает справочники.
 
 ## Локальный запуск
 
@@ -24,45 +23,57 @@ npm run build -w @balloons/extension   # optional: Capture via MV3
 | extension  | load unpacked `apps/extension/dist` (see [extension.md](./extension.md)) |
 
 Demo login: `admin` / `admin` (JWT в `localStorage`, key `balloons.web-slices.token`).  
-Seeded demo konk: `air`. Default day на `/slices`: `2026-07-15T00:00:00.000Z` (как API smoke).
+Seeded demo konk: `air`. Default day на `/slices`: `2026-07-15T00:00:00.000Z`.
 
 ## Маршруты
 
-| Path               | Назначение                                                                |
-| ------------------ | ------------------------------------------------------------------------- |
-| `/login`           | Auth (JWT)                                                                |
-| `/health`          | `GET /health` + `GET /auth/me`                                            |
-| `/konks`           | Список + seed                                                             |
-| `/konks/:name`     | Detail + **client-ingest** panel (`pending` / paste ingest / **Capture**) |
-| `/skugrs`          | Список + seed; filters `konkName`, `isSliced`                             |
-| `/skugrs/:id`      | Detail                                                                    |
-| `/skus`            | Список + seed; filters `konkName`, `isInvalid`                            |
-| `/skus/:id`        | Detail                                                                    |
-| `/slices`          | Day meta + points; `slice.run` / `compensation.run` / cancel; `putPoint`  |
-| `/jobs`            | Список `sliceJobs` + poll/cancel                                          |
-| `/pack-flips`      | Preview → apply (`/corrections/pack-flips/*`)                             |
-| `/band-spike`      | Discover → preview/apply correct                                          |
-| `/stock-bands`     | List + create                                                             |
-| `/stock-bands/:id` | Update/delete + discover + batch-correct job                              |
-| `/`                | Redirect → `/konks`                                                       |
+| Path               | Назначение                                                                       |
+| ------------------ | -------------------------------------------------------------------------------- |
+| `/login`           | Auth (JWT)                                                                       |
+| `/health`          | Debug: `GET /health` + `GET /auth/me`                                            |
+| `/konks`           | List + create                                                                    |
+| `/konks/:name`     | Edit/delete + **client-ingest** (Capture / paste)                                |
+| `/prods`           | Manufacturers list + create                                                      |
+| `/prods/:name`     | Edit/delete                                                                      |
+| `/skugrs`          | List + create; filters `konkName`, `isSliced` (entity select)                    |
+| `/skugrs/:id`      | Edit/delete; clickable skuIds                                                    |
+| `/skus`            | List + create; filters `konkName`, `isInvalid`                                   |
+| `/skus/:id`        | Edit/delete; links to day slices / ingest                                        |
+| `/slices`          | Day monitor: meta, invalid table, Run slice / Compensation, putPoint, deep-links |
+| `/jobs`            | sliceJobs list + poll/cancel; URL filters `kind` / `konk`; link back to day      |
+| `/pack-flips`      | URL filters + **hasRun** Preview → Apply; caps 93d / 366d                        |
+| `/band-spike`      | URL filters + Discover → correct; caps 93d / 31d                                 |
+| `/stock-bands`     | List + create                                                                    |
+| `/stock-bands/:id` | Update/delete + Discover table + batch-correct; caps 93d / 366d                  |
+| `/`                | Redirect → `/konks`                                                              |
 
-Исключить: warehouse, btrade/sharik baseline, grabo. Comparison later is peer konk only.
+Исключить: warehouse, btrade/sharik baseline, grabo.
 
 ## Flows
 
-1. **Day run:** `/slices?konk=air&day=…` → Run slice → poll banner → day-meta / points (invalid filter).
-2. **Compensation / post-corrections:** Compensation = job `compensation.run`; post-correction = ручной `putPoint` на странице slices (отдельного job kind нет).
-3. **Discover → correct:** pack-flips preview/apply; band-spike discover/correct; stock-band discover + `stock-band.batch-correct` job.
-4. **Client-ingest:** pending list на `/konks/:name` → **Capture** (MV3 extension) или paste HTML → ingest → refresh pending.
+1. **Day run:** `/slices?konk=air&day=…` → Run slice → poll banner → day-meta / invalid points.
+2. **Compensation / post-corrections:** Compensation = job `compensation.run`; post-correction = `putPoint` on slices (отдельного job kind нет).
+3. **Discover → correct:** pack-flips / band-spike / stock-band — filters in URL; expensive discover only after explicit CTA (`hasRun`); Apply/Correct after preview.
+4. **Deep-link:** invalid row → Pack-flip / Band-spike with `konk` + `productIds` + day range prefilled.
+5. **Client-ingest:** `/konks/:name` pending → **Capture** (MV3) or paste HTML → ingest → refresh pending.
+
+## Range caps
+
+Client + server (`assertRangeCap` / `validateRangeCap`):
+
+| Kind         | Max days | Used on                                       |
+| ------------ | -------- | --------------------------------------------- |
+| discover     | 93       | pack-flips preview, band-spike/stock discover |
+| post-correct | 31       | band-spike correct                            |
+| patch        | 366      | pack-flips apply, stock-band batch-correct    |
 
 ## UI-паттерн
 
-Fetcher (TanStack Query) → page container → view; фильтры в URL; jobs через `useSliceJobPoll`.  
-UI: shared [`@balloons/ui`](./design-system.md) (HeroUI + glass tokens + `AppShell` sidebar/drawer).  
-Nav list — app-local thin wrapper around shared shell (`balloons / slices`).  
-Build: ops pages через `React.lazy`; Vite `codeSplitting` groups — `heroui` + `vendor-react`.
+Fetcher (TanStack Query) → page container → view; filters in URL (draft → Apply where needed); jobs via `useSliceJobPoll`.  
+UI: shared [`@balloons/ui`](./design-system.md). One primary CTA per action group.  
+Nav — app-local thin wrapper (`balloons / slices`). Ops pages via `React.lazy`.
 
 ## DoD
 
-- **5.1:** login + stub catalog/health против api.
-- **5.2:** прогон дня по фикстурам виден в UI (статус / точки / jobs) — `/slices` + `/jobs`.
+- **5.1 / 5.2:** закрыты.
+- **9:** полный ops-день на local Mongo как продукт (CRUD catalog + Prods, day/jobs, hasRun+caps, ingest polish, docs).

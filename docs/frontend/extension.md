@@ -1,8 +1,8 @@
 # extension (client-ingest)
 
 Приложение: `apps/extension`.  
-Phase: **5.4**.  
-Зависит от Phase 5.0 ingest API и UI pending в web-slices (5.2).
+Phases: **5.4** MVP → **9** polish (status/empty/timeout messaging in web-slices ingest panel).  
+Зависит от Phase 5.0 ingest API и UI pending в web-slices.
 
 ## Цель
 
@@ -80,5 +80,6 @@ web-slices: pending list for konk
 - [x] Bridge с JWT / session из web-slices
 - [x] Capture HTML → pending/ingest API
 - [x] `docs/frontend/extension.md`
+- [x] Phase 9: ingest panel explains EXTENSION_UNAVAILABLE / TIMEOUT / empty pending
 
-Capture → pending/ingest через api; pending UI в web-slices обновляется после ingest.
+Capture → pending/ingest через api; pending UI в web-slices обновляется после ingest. Primary CTA на pending row — **Capture**.

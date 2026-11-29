@@ -93,21 +93,39 @@ export function ClientIngestPanel({ konkName }: { konkName: string }) {
 
   const bannerMessage = captureUi.message ?? ingestMessage;
   const capturingSkuId = captureUi.capturingSkuId;
+  const bannerTone =
+    bannerMessage &&
+    (bannerMessage.includes('TIMEOUT') ||
+      bannerMessage.includes('EXTENSION_UNAVAILABLE') ||
+      bannerMessage.includes('NO_TOKEN') ||
+      bannerMessage.startsWith('INGEST_') ||
+      bannerMessage.includes('failed'))
+      ? 'error'
+      : 'info';
 
   return (
     <section className="space-y-3 bb-glass rounded-xl p-4">
       <div>
         <h2 className="text-base font-semibold text-foreground">Client ingest</h2>
         <p className="text-sm text-muted">
-          Pending invalid SKUs → extension Capture or paste HTML → POST /slices/{konkName}/ingest
+          Pending invalid SKUs → extension <strong>Capture</strong> (primary) or paste HTML. Load
+          unpacked MV3 from <span className="font-mono">apps/extension/dist</span>; bridge timeout
+          15s.
         </p>
       </div>
+
+      <Banner tone="info">
+        Extension must be loaded for Capture. If you see EXTENSION_UNAVAILABLE or TIMEOUT, check
+        chrome://extensions and that content script matches this origin.
+      </Banner>
 
       <QueryState
         isLoading={pendingQuery.isLoading}
         error={pendingQuery.error}
         isEmpty={pendingQuery.data?.items.length === 0}
-        emptyMessage="No pending SKUs for today"
+        emptyMessage="No pending SKUs for today — run a slice day or wait for invalid points"
+        variant="table"
+        onRetry={() => void pendingQuery.refetch()}
       >
         {pendingQuery.data ? (
           <TableShell>
@@ -184,7 +202,7 @@ export function ClientIngestPanel({ konkName }: { konkName: string }) {
           {capturingSkuId === skuId ? 'Capturing…' : 'Capture via extension'}
         </Button>
       </div>
-      {bannerMessage ? <Banner tone="info">{bannerMessage}</Banner> : null}
+      {bannerMessage ? <Banner tone={bannerTone}>{bannerMessage}</Banner> : null}
     </section>
   );
 }

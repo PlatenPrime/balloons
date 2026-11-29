@@ -7,7 +7,7 @@ MongoDB adapters for domain ports. Document shapes match `btw-wh-server` (peer-k
 | URI                   | Mode   | Stores                                                                |
 | --------------------- | ------ | --------------------------------------------------------------------- |
 | `ANALYTICS_MONGO_URI` | **RO** | catalog / slices / manufacturer sales (`*Ro` factories; writes throw) |
-| `SLICES_MONGO_URI`    | **RW** | full catalog seed + stock bands, slice months/day-meta, `replaceDay`  |
+| `SLICES_MONGO_URI`    | **RW** | full catalog CRUD, slice months/day-meta, `replaceDay`                |
 | unset (default)       | memory | `@balloons/memory` — shared ops + analytics refs                      |
 
 Materialize / slice jobs always use **ops** (slices URI or memory). Reports / excel use **analytics**.

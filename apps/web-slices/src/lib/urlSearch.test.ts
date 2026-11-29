@@ -2,10 +2,17 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SLICE_DAY,
   DEFAULT_SLICE_KONK,
+  buildCorrectionsHref,
+  dateInputToWireDay,
   parseCatalogListSearch,
+  parseCorrectionsSearch,
+  parseJobsSearch,
   parseSlicesSearch,
   patchCatalogListSearch,
+  wireDayToDateInput,
   writeCatalogListSearch,
+  writeCorrectionsSearch,
+  writeJobsSearch,
   writeSlicesSearch,
 } from './urlSearch.js';
 
@@ -53,5 +60,32 @@ describe('urlSearch', () => {
     ).toEqual({ konkName: 'air' });
     expect(patchCatalogListSearch({ konkName: 'air' }, { konkName: null })).toEqual({});
     expect(patchCatalogListSearch({}, { isSliced: true })).toEqual({ isSliced: true });
+  });
+
+  it('converts wire day ↔ date input', () => {
+    expect(wireDayToDateInput('2026-07-15T00:00:00.000Z')).toBe('2026-07-15');
+    expect(dateInputToWireDay('2026-07-15')).toBe('2026-07-15T00:00:00.000Z');
+  });
+
+  it('round-trips corrections + jobs search', () => {
+    const corr = writeCorrectionsSearch({
+      konk: 'air',
+      productIds: 'air-P1,air-P2',
+      dateFrom: DEFAULT_SLICE_DAY,
+      dateTo: DEFAULT_SLICE_DAY,
+      stockMin: '50',
+    });
+    expect(parseCorrectionsSearch(corr)).toMatchObject({
+      konk: 'air',
+      productIds: 'air-P1,air-P2',
+      stockMin: '50',
+    });
+    expect(buildCorrectionsHref('/pack-flips', { konk: 'air', productIds: 'x' })).toContain(
+      'productIds=x',
+    );
+    expect(parseJobsSearch(writeJobsSearch({ kind: 'slice.run', konk: 'air' }))).toEqual({
+      kind: 'slice.run',
+      konk: 'air',
+    });
   });
 });

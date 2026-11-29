@@ -60,6 +60,55 @@ export function createInMemoryCatalogStore(): CatalogStore {
     async getStockBandById(id) {
       return bands.get(id) ?? null;
     },
+    async updateKonk(konk) {
+      if (!konks.has(konk.name)) {
+        throw new Error(`Konk not found: ${konk.name}`);
+      }
+      konks.set(konk.name, konk);
+      return konk;
+    },
+    async deleteKonk(name) {
+      return konks.delete(name);
+    },
+    async updateProd(prod) {
+      if (!prods.has(prod.name)) {
+        throw new Error(`Prod not found: ${prod.name}`);
+      }
+      prods.set(prod.name, prod);
+      return prod;
+    },
+    async deleteProd(name) {
+      return prods.delete(name);
+    },
+    async updateSku(sku) {
+      const existing = skusById.get(sku.id);
+      if (!existing) {
+        throw new Error(`Sku not found: ${sku.id}`);
+      }
+      if (existing.productId !== sku.productId) {
+        skusByProductId.delete(existing.productId);
+      }
+      skusById.set(sku.id, sku);
+      skusByProductId.set(sku.productId, sku);
+      return sku;
+    },
+    async deleteSku(id) {
+      const existing = skusById.get(id);
+      if (!existing) return false;
+      skusById.delete(id);
+      skusByProductId.delete(existing.productId);
+      return true;
+    },
+    async updateSkugr(skugr) {
+      if (!skugrs.has(skugr.id)) {
+        throw new Error(`Skugr not found: ${skugr.id}`);
+      }
+      skugrs.set(skugr.id, skugr);
+      return skugr;
+    },
+    async deleteSkugr(id) {
+      return skugrs.delete(id);
+    },
     async updateStockBand(band) {
       if (!bands.has(band.id)) {
         throw new Error(`StockBand not found: ${band.id}`);

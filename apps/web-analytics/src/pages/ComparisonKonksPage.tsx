@@ -16,6 +16,7 @@ import {
 import { api } from '../api/client.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
 import {
+  mergeComparisonSession,
   mergeKonksWithSession,
   readComparisonSession,
   sessionFromKonks,
@@ -77,7 +78,7 @@ export function ComparisonKonksPage() {
         actions={
           <ApplyFiltersButton
             onClick={() => {
-              writeComparisonSession(sessionFromKonks(draft));
+              writeComparisonSession(mergeComparisonSession(sessionFromKonks(draft)));
               setSearchParams(writeProdDateRangeSearch(draft));
             }}
           />

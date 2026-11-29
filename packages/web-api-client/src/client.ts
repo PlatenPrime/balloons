@@ -36,6 +36,10 @@ import {
   stockBandBatchCorrectRequestSchema,
   stockBandDiscoverRequestSchema,
   stockBandSchema,
+  updateKonkRequestSchema,
+  updateProdRequestSchema,
+  updateSkuRequestSchema,
+  updateSkugrRequestSchema,
   updateStockBandRequestSchema,
   upsertDayMetaRequestSchema,
   upsertPointRequestSchema,
@@ -143,6 +147,13 @@ export function createWebApiClient(options: WebApiClientOptions) {
         body: seedKonkRequestSchema.parse(body),
         schema: konkSchema,
       }),
+    updateKonk: (name: string, body: z.input<typeof updateKonkRequestSchema>) =>
+      request('PUT', `/catalog/konks/${encodeURIComponent(name)}`, {
+        body: updateKonkRequestSchema.parse(body),
+        schema: konkSchema,
+      }),
+    deleteKonk: async (name: string): Promise<{ ok: true }> =>
+      request('DELETE', `/catalog/konks/${encodeURIComponent(name)}`),
 
     listProds: () => request('GET', '/catalog/prods', { schema: listProdsResponseSchema }),
     getProd: (name: string) =>
@@ -152,6 +163,13 @@ export function createWebApiClient(options: WebApiClientOptions) {
         body: seedProdRequestSchema.parse(body),
         schema: prodSchema,
       }),
+    updateProd: (name: string, body: z.input<typeof updateProdRequestSchema>) =>
+      request('PUT', `/catalog/prods/${encodeURIComponent(name)}`, {
+        body: updateProdRequestSchema.parse(body),
+        schema: prodSchema,
+      }),
+    deleteProd: async (name: string): Promise<{ ok: true }> =>
+      request('DELETE', `/catalog/prods/${encodeURIComponent(name)}`),
 
     listSkus: (query?: { konkName?: string; isInvalid?: boolean }) =>
       request('GET', '/catalog/skus', {
@@ -168,6 +186,13 @@ export function createWebApiClient(options: WebApiClientOptions) {
         body: seedSkuRequestSchema.parse(body),
         schema: skuSchema,
       }),
+    updateSku: (id: string, body: z.input<typeof updateSkuRequestSchema>) =>
+      request('PUT', `/catalog/skus/${encodeURIComponent(id)}`, {
+        body: updateSkuRequestSchema.parse(body),
+        schema: skuSchema,
+      }),
+    deleteSku: async (id: string): Promise<{ ok: true }> =>
+      request('DELETE', `/catalog/skus/${encodeURIComponent(id)}`),
 
     listSkugrs: (query?: { konkName?: string; isSliced?: boolean }) =>
       request('GET', '/catalog/skugrs', {
@@ -184,6 +209,13 @@ export function createWebApiClient(options: WebApiClientOptions) {
         body: seedSkugrRequestSchema.parse(body),
         schema: skugrSchema,
       }),
+    updateSkugr: (id: string, body: z.input<typeof updateSkugrRequestSchema>) =>
+      request('PUT', `/catalog/skugrs/${encodeURIComponent(id)}`, {
+        body: updateSkugrRequestSchema.parse(body),
+        schema: skugrSchema,
+      }),
+    deleteSkugr: async (id: string): Promise<{ ok: true }> =>
+      request('DELETE', `/catalog/skugrs/${encodeURIComponent(id)}`),
 
     listStockBands: (query?: { konkName?: string }) =>
       request('GET', '/catalog/stock-bands', {
