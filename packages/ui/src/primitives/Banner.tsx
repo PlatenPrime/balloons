@@ -11,7 +11,7 @@ export type BannerTone = keyof typeof toneClass;
 
 export function Banner({ children, tone = 'info' }: { children: ReactNode; tone?: BannerTone }) {
   return (
-    <div className={`bb-glass rounded-xl border px-3 py-2 text-sm ${toneClass[tone]}`}>
+    <div className={`bb-panel rounded-xl border px-3 py-2 text-sm ${toneClass[tone]}`}>
       {children}
     </div>
   );

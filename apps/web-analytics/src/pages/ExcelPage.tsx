@@ -2,17 +2,7 @@ import { WebApiClientError, type excelJobSchema } from '@balloons/web-api-client
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
-import {
-  Banner,
-  Button,
-  Field,
-  PageHeader,
-  QueryState,
-  TableShell,
-  Td,
-  TextSelect,
-  Th,
-} from '@balloons/ui';
+import { Banner, Button, PageHeader, QueryState, TableShell, Td, Th, toast } from '@balloons/ui';
 import { api } from '../api/client.js';
 import { ExcelKindForm } from '../components/ExcelKindForm.js';
 import { JobStatusBadge } from '../components/JobStatusBadge.js';
@@ -84,6 +74,7 @@ export function ExcelPage() {
     onSuccess: async (job) => {
       setError(null);
       setWatchId(job.id);
+      toast('Excel job created', { description: job.id });
       await queryClient.invalidateQueries({ queryKey: ['excel-jobs'] });
     },
     onError: (err) => {
@@ -95,6 +86,7 @@ export function ExcelPage() {
     mutationFn: (id: string) => api.cancelExcelJob(id),
     onSuccess: async () => {
       setError(null);
+      toast('Excel job cancelled');
       await queryClient.invalidateQueries({ queryKey: ['excel-jobs'] });
     },
     onError: (err) => {
@@ -110,36 +102,39 @@ export function ExcelPage() {
 
       {error ? <Banner tone="error">{error}</Banner> : null}
 
-      <div className="space-y-3 rounded-xl bb-glass p-4">
-        <div className="grid gap-3 lg:grid-cols-[1fr_auto]">
-          <Field label="Kind">
-            <TextSelect
-              value={kind}
-              onChange={(e) => {
-                const next = e.target.value as ExcelKind;
-                setKind(next);
-                setForm(defaultFormState());
-              }}
-            >
-              {kinds.map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </TextSelect>
-          </Field>
-          <div className="flex items-end">
-            <Button
-              variant="primary"
-              disabled={createMutation.isPending}
-              onClick={() => createMutation.mutate()}
-            >
-              {createMutation.isPending ? 'Creating…' : 'Create job'}
-            </Button>
-          </div>
+      <section className="bb-panel space-y-4 rounded-xl p-4">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {kinds.map((item) => {
+            const selected = item === kind;
+            return (
+              <button
+                key={item}
+                type="button"
+                onClick={() => {
+                  setKind(item);
+                  setForm(defaultFormState());
+                }}
+                className={[
+                  'rounded-xl border px-3 py-3 text-left text-sm font-medium transition-colors',
+                  selected
+                    ? 'border-accent bg-accent/15 text-accent dark:shadow-[0_0_18px_color-mix(in_oklch,var(--accent)_30%,transparent)]'
+                    : 'border-[var(--border)] bg-[var(--surface-secondary)] text-foreground hover:border-accent/40',
+                ].join(' ')}
+              >
+                {item}
+              </button>
+            );
+          })}
         </div>
         <ExcelKindForm kind={kind} value={form} onChange={setForm} />
-      </div>
+        <Button
+          variant="primary"
+          disabled={createMutation.isPending}
+          onClick={() => createMutation.mutate()}
+        >
+          {createMutation.isPending ? 'Creating…' : 'Create job'}
+        </Button>
+      </section>
 
       {watchId && watchQuery.data ? (
         <Banner tone="info">
@@ -151,9 +146,11 @@ export function ExcelPage() {
               {' '}
               <Button
                 onClick={() => {
-                  void downloadExcelFile(watchQuery.data!).catch((err) => {
-                    setError(err instanceof Error ? err.message : 'Download failed');
-                  });
+                  void downloadExcelFile(watchQuery.data!)
+                    .then(() => toast('Download started'))
+                    .catch((err) => {
+                      setError(err instanceof Error ? err.message : 'Download failed');
+                    });
                 }}
               >
                 Download
@@ -197,9 +194,11 @@ export function ExcelPage() {
                       {job.status === 'ready' ? (
                         <Button
                           onClick={() => {
-                            void downloadExcelFile(job).catch((err) => {
-                              setError(err instanceof Error ? err.message : 'Download failed');
-                            });
+                            void downloadExcelFile(job)
+                              .then(() => toast('Download started'))
+                              .catch((err) => {
+                                setError(err instanceof Error ? err.message : 'Download failed');
+                              });
                           }}
                         >
                           Download

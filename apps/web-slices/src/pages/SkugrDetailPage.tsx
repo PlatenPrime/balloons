@@ -10,6 +10,7 @@ import {
   QueryState,
   Banner,
   Button,
+  ConfirmButton,
   Field,
   TextInput,
   TextSelect,
@@ -93,7 +94,7 @@ export function SkugrDetailPage() {
         onRetry={() => void query.refetch()}
       >
         {query.data ? (
-          <section className="space-y-3 bb-glass rounded-xl p-4">
+          <section className="space-y-3 bb-panel rounded-xl p-4">
             <div className="grid gap-3 md:grid-cols-2">
               <Field label="Id">
                 <TextInput value={query.data.id} disabled />
@@ -150,14 +151,21 @@ export function SkugrDetailPage() {
               >
                 Save
               </Button>
-              <Button
-                variant="danger"
-                disabled={deleteMutation.isPending}
-                onClick={() => deleteMutation.mutate()}
-              >
-                Delete
-              </Button>
             </div>
+            <section className="space-y-2 rounded-xl border border-danger/40 p-4">
+              <h2 className="text-sm font-semibold text-danger">Danger zone</h2>
+              <p className="text-sm text-muted">
+                Deleting removes this record from the local catalog.
+              </p>
+              <ConfirmButton
+                label="Delete"
+                title="Delete this record?"
+                description="This removes it from the local catalog and cannot be undone."
+                confirmLabel="Delete"
+                disabled={deleteMutation.isPending}
+                onConfirm={() => deleteMutation.mutate()}
+              />
+            </section>
             {error ? <Banner tone="error">{error}</Banner> : null}
           </section>
         ) : null}

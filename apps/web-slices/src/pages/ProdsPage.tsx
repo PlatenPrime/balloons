@@ -9,6 +9,7 @@ import {
   Banner,
   Button,
   Field,
+  FormDrawer,
   TextInput,
   TableShell,
   Th,
@@ -21,6 +22,7 @@ export function ProdsPage() {
   const [title, setTitle] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [isCreateOpen, setCreateOpen] = useState(false);
 
   const listQuery = useQuery({
     queryKey: ['catalog', 'prods'],
@@ -34,6 +36,7 @@ export function ProdsPage() {
       setTitle('');
       setImageUrl('');
       setError(null);
+      setCreateOpen(false);
       await queryClient.invalidateQueries({ queryKey: ['catalog', 'prods'] });
     },
     onError: (err) => setError(formatApiError(err, 'Create failed')),
@@ -41,13 +44,21 @@ export function ProdsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Prods" description="Manufacturers / brands" />
+      <PageHeader
+        title="Prods"
+        description="Manufacturers and brands"
+        actions={
+          <Button variant="primary" onClick={() => setCreateOpen(true)}>
+            Create
+          </Button>
+        }
+      />
 
       <QueryState
         isLoading={listQuery.isLoading}
         error={listQuery.error}
         isEmpty={listQuery.data?.items.length === 0}
-        emptyMessage="No prods yet — create one below"
+        emptyMessage="No prods yet. Create the first manufacturer."
         variant="table"
         onRetry={() => void listQuery.refetch()}
       >
@@ -75,9 +86,8 @@ export function ProdsPage() {
         ) : null}
       </QueryState>
 
-      <section className="space-y-3 bb-glass rounded-xl p-4">
-        <h2 className="text-sm font-semibold text-foreground">Create prod</h2>
-        <div className="grid gap-3 md:grid-cols-3">
+      <FormDrawer open={isCreateOpen} onOpenChange={setCreateOpen} title="Create prod">
+        <div className="grid gap-3">
           <Field label="Name">
             <TextInput value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
@@ -96,7 +106,7 @@ export function ProdsPage() {
           Create
         </Button>
         {error ? <Banner tone="error">{error}</Banner> : null}
-      </section>
+      </FormDrawer>
     </div>
   );
 }

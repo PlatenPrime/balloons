@@ -1,4 +1,4 @@
-import { Button, Field, FilterBar, TextInput, TextSelect } from '@balloons/ui';
+import { Button, DateRangeField, Field, FilterBar, Segmented, TextSelect } from '@balloons/ui';
 import { useQuery } from '@tanstack/react-query';
 
 import { api } from '../api/client.js';
@@ -11,28 +11,6 @@ const PRESETS: Array<{ id: DatePresetId; label: string }> = [
   { id: '30d', label: '30d' },
   { id: 'mtd', label: 'MTD' },
 ];
-
-export function DatePresetButtons({
-  onApply,
-}: {
-  onApply: (range: { dateFrom: string; dateTo: string }) => void;
-}) {
-  return (
-    <div className="flex flex-wrap gap-1">
-      {PRESETS.map((p) => (
-        <Button
-          key={p.id}
-          type="button"
-          variant="secondary"
-          className="!px-2 !py-1 text-xs"
-          onClick={() => onApply(rangeForPreset(p.id))}
-        >
-          {p.label}
-        </Button>
-      ))}
-    </div>
-  );
-}
 
 export function ReportRangeFilters({
   value,
@@ -64,6 +42,7 @@ export function ReportRangeFilters({
     <FilterBar>
       <Field label="Konk">
         <TextSelect
+          aria-label="Konk"
           value={value.konk}
           onChange={(e) => onChange({ ...value, konk: e.target.value })}
         >
@@ -79,6 +58,7 @@ export function ReportRangeFilters({
       </Field>
       <Field label="Prod">
         <TextSelect
+          aria-label="Prod"
           value={value.prod}
           onChange={(e) => onChange({ ...value, prod: e.target.value })}
         >
@@ -92,30 +72,15 @@ export function ReportRangeFilters({
           ) : null}
         </TextSelect>
       </Field>
-      <Field label="From">
-        <TextInput
-          type="date"
-          value={value.dateFrom}
-          onChange={(e) => onChange({ ...value, dateFrom: e.target.value })}
-        />
-      </Field>
-      <Field label="To">
-        <TextInput
-          type="date"
-          value={value.dateTo}
-          onChange={(e) => onChange({ ...value, dateTo: e.target.value })}
-        />
-      </Field>
-      <Field label="Range">
-        <DatePresetButtons
-          onApply={(range) =>
-            onChange({ ...value, dateFrom: range.dateFrom, dateTo: range.dateTo })
-          }
-        />
-      </Field>
+      <DateRangeFields
+        dateFrom={value.dateFrom}
+        dateTo={value.dateTo}
+        onChange={(patch) => onChange({ ...value, ...patch })}
+      />
       {showSkugr ? (
         <Field label="Skugr (optional)">
           <TextSelect
+            aria-label="Skugr"
             value={value.skugrIds ?? ''}
             onChange={(e) => {
               const skugrIds = e.target.value;
@@ -151,24 +116,16 @@ export function DateRangeFields({
 }) {
   return (
     <>
-      <Field label="From">
-        <TextInput
-          type="date"
-          value={dateFrom}
-          onChange={(e) => onChange({ dateFrom: e.target.value })}
-        />
-      </Field>
-      <Field label="To">
-        <TextInput
-          type="date"
-          value={dateTo}
-          onChange={(e) => onChange({ dateTo: e.target.value })}
-        />
-      </Field>
+      <DateRangeField
+        start={dateFrom}
+        end={dateTo}
+        onChange={(range) => onChange({ dateFrom: range.start, dateTo: range.end })}
+      />
       {showPresets ? (
-        <Field label="Range">
-          <DatePresetButtons
-            onApply={(range) => onChange({ dateFrom: range.dateFrom, dateTo: range.dateTo })}
+        <Field label="Presets">
+          <Segmented
+            options={PRESETS}
+            onSelect={(id) => onChange(rangeForPreset(id as DatePresetId))}
           />
         </Field>
       ) : null}

@@ -19,11 +19,17 @@ import {
   QueryState,
   Banner,
   Button,
+  ConfirmButton,
   Field,
+  FormDrawer,
+  Metric,
+  MetricStrip,
+  Tabs,
   TextInput,
   TableShell,
   Th,
   Td,
+  toast,
 } from '@balloons/ui';
 
 export function SlicesPage() {
@@ -36,7 +42,8 @@ export function SlicesPage() {
   const [editStock, setEditStock] = useState('0');
   const [editPrice, setEditPrice] = useState('0');
   const [actionError, setActionError] = useState<string | null>(null);
-  const [onlyInvalid, setOnlyInvalid] = useState(true);
+  const [pointTab, setPointTab] = useState<'all' | 'invalid'>('invalid');
+  const [isEditOpen, setEditOpen] = useState(false);
 
   const metaQuery = useQuery({
     queryKey: ['slices', konk, day, 'meta'],
@@ -64,6 +71,7 @@ export function SlicesPage() {
     onSuccess: (job) => {
       setActionError(null);
       setActiveJobId(job.id);
+      toast('Slice job started', { description: job.id });
       void queryClient.invalidateQueries({ queryKey: ['slice-jobs'] });
     },
     onError: (err) => {
@@ -75,6 +83,7 @@ export function SlicesPage() {
     mutationFn: (id: string) => api.cancelSliceJob(id),
     onSuccess: () => {
       setActionError(null);
+      toast('Slice job cancelled');
       void queryClient.invalidateQueries({ queryKey: ['slice-jobs'] });
     },
     onError: (err) => {
@@ -90,6 +99,8 @@ export function SlicesPage() {
       }),
     onSuccess: () => {
       setActionError(null);
+      setEditOpen(false);
+      toast('Point saved');
       invalidateDay();
     },
     onError: (err) => {
@@ -99,8 +110,8 @@ export function SlicesPage() {
 
   const points = useMemo(() => {
     const items = pointsQuery.data?.items ?? [];
-    return onlyInvalid ? filterInvalidDayPoints(items) : items;
-  }, [pointsQuery.data?.items, onlyInvalid]);
+    return pointTab === 'invalid' ? filterInvalidDayPoints(items) : items;
+  }, [pointsQuery.data?.items, pointTab]);
 
   const meta = metaQuery.data;
   const packFlipsHref = buildCorrectionsHref('/pack-flips', {
@@ -142,7 +153,7 @@ export function SlicesPage() {
         }
       />
 
-      <div className="flex flex-wrap items-end gap-3 bb-glass rounded-xl p-3">
+      <div className="flex flex-wrap items-end gap-3 bb-panel rounded-xl p-3">
         <Field label="Konk">
           <KonkNameSelect
             value={konk}
@@ -176,13 +187,14 @@ export function SlicesPage() {
           Compensation
         </Button>
         {activeJobId ? (
-          <Button
-            variant="danger"
+          <ConfirmButton
+            label="Cancel job"
+            title="Cancel this job?"
+            description="The running slice job will stop. Points already written stay."
+            confirmLabel="Cancel job"
             disabled={cancelJob.isPending}
-            onClick={() => cancelJob.mutate(activeJobId)}
-          >
-            Cancel job
-          </Button>
+            onConfirm={() => cancelJob.mutate(activeJobId)}
+          />
         ) : null}
       </div>
 
@@ -196,56 +208,38 @@ export function SlicesPage() {
         </Banner>
       ) : null}
 
-      <section className="space-y-2 bb-glass rounded-xl p-4">
-        <h2 className="text-sm font-semibold text-foreground">Day meta</h2>
-        <QueryState
-          isLoading={metaQuery.isLoading}
-          error={metaQuery.error}
-          onRetry={() => void metaQuery.refetch()}
-        >
-          {meta === null ? (
-            <p className="text-sm text-muted">No meta for this day yet</p>
-          ) : meta ? (
-            <dl className="grid gap-2 text-sm md:grid-cols-3">
-              <div>
-                <dt className="text-muted">Konk</dt>
-                <dd className="font-mono">{meta.konkName}</dd>
-              </div>
-              <div>
-                <dt className="text-muted">Date</dt>
-                <dd className="font-mono text-xs">{meta.date}</dd>
-              </div>
-              <div>
-                <dt className="text-muted">Stats</dt>
-                <dd className="font-mono text-xs">
-                  {meta.stats
-                    ? `filled=${meta.stats.filled} invalid=${meta.stats.invalid} errors=${meta.stats.errorCount}`
-                    : '—'}
-                </dd>
-              </div>
-            </dl>
-          ) : null}
-        </QueryState>
-      </section>
+      <QueryState
+        isLoading={metaQuery.isLoading}
+        error={metaQuery.error}
+        onRetry={() => void metaQuery.refetch()}
+      >
+        {meta === null ? (
+          <p className="text-sm text-muted">No meta for this day yet</p>
+        ) : meta ? (
+          <MetricStrip>
+            <Metric label="Konk" value={meta.konkName} />
+            <Metric label="Filled" value={meta.stats?.filled ?? '—'} />
+            <Metric label="Invalid" value={meta.stats?.invalid ?? '—'} />
+            <Metric label="Errors" value={meta.stats?.errorCount ?? '—'} />
+          </MetricStrip>
+        ) : null}
+      </QueryState>
 
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-foreground">Points</h2>
-          <label className="flex items-center gap-2 text-sm text-muted">
-            <input
-              type="checkbox"
-              checked={onlyInvalid}
-              onChange={(e) => setOnlyInvalid(e.target.checked)}
-            />
-            Only invalid
-          </label>
-        </div>
+        <Tabs
+          items={[
+            { id: 'invalid', label: 'Invalid' },
+            { id: 'all', label: 'All points' },
+          ]}
+          value={pointTab}
+          onChange={(id) => setPointTab(id === 'all' ? 'all' : 'invalid')}
+        />
 
         <QueryState
           isLoading={pointsQuery.isLoading}
           error={pointsQuery.error}
           isEmpty={points.length === 0}
-          emptyMessage={onlyInvalid ? 'No invalid points' : 'No points'}
+          emptyMessage={pointTab === 'invalid' ? 'No invalid points' : 'No points'}
           variant="table"
           onRetry={() => void pointsQuery.refetch()}
         >
@@ -278,6 +272,7 @@ export function SlicesPage() {
                             setEditProductId(row.productId);
                             setEditStock(String(row.point.stock));
                             setEditPrice(String(row.point.price));
+                            setEditOpen(true);
                           }}
                         >
                           Edit
@@ -314,9 +309,8 @@ export function SlicesPage() {
         </QueryState>
       </section>
 
-      <section className="space-y-3 bb-glass rounded-xl p-4">
-        <h2 className="text-sm font-semibold text-foreground">Post-correction (putPoint)</h2>
-        <div className="grid gap-3 md:grid-cols-3">
+      <FormDrawer open={isEditOpen} onOpenChange={setEditOpen} title="Edit point">
+        <div className="grid gap-3">
           <Field label="productId">
             <TextInput value={editProductId} onChange={(e) => setEditProductId(e.target.value)} />
           </Field>
@@ -334,7 +328,7 @@ export function SlicesPage() {
         >
           Save point
         </Button>
-      </section>
+      </FormDrawer>
     </div>
   );
 }

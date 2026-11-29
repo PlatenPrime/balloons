@@ -4,11 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.js';
 
 const navItems = [
-  { to: '/sales', label: 'Sales' },
-  { to: '/stock', label: 'Stock' },
-  { to: '/statistics', label: 'Statistics' },
-  { to: '/comparison', label: 'Comparison' },
-  { to: '/excel', label: 'Excel' },
+  { to: '/sales', label: 'Sales', group: 'Reports' },
+  { to: '/stock', label: 'Stock', group: 'Reports' },
+  { to: '/statistics', label: 'Statistics', group: 'Reports' },
+  { to: '/comparison', label: 'Comparison', group: 'Compare' },
+  { to: '/excel', label: 'Excel', group: 'Export' },
 ];
 
 export function AppShell() {

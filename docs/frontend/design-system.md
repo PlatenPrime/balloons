@@ -1,73 +1,64 @@
 # Design system (`@balloons/ui`)
 
-Phase **6**. Shared kit for `web-slices` and `web-analytics`.
+Phase **6** laid the shared kit. Phase **9.5** is the visual rebuild.
+
+HeroUI v3 (`@heroui/react` + `@heroui/styles`) stays. The license is Apache-2.0 and the component set is the public one (button, input, select, listbox, table chrome, calendar, drawer, alert dialog, toast, breadcrumbs, chip, skeleton). Pages import `@balloons/ui` only. The kit wraps HeroUI so call sites keep a small API: `TextSelect` still takes `<option>` children and a change event, and renders a HeroUI select. There is no native `<select>` in product UI.
 
 ## Stack
 
-- HeroUI v3 (`@heroui/react` + `@heroui/styles`) on React 19 + Tailwind v4
-- Package: `packages/ui` → import `@balloons/ui` and `@balloons/ui/styles.css`
-- Fonts: **IBM Plex Sans** (UI) + **IBM Plex Mono** (codes / dense numbers) — loaded via `<link>` in each app `index.html`
-- Brand accent: **sky/cyan** (not warehouse purple)
+- React 19, Tailwind v4, HeroUI v3
+- Fonts: **Geist Variable** and **Geist Mono Variable**, self-hosted via `@fontsource-variable/*` and imported from `packages/ui/src/styles.css`
+- Icons in the shell: `@gravity-ui/icons`
 
 ## Theme
 
-- Light / dark via `data-theme` + `.light` / `.dark` on `<html>`
-- Persist key: `balloons.ui.theme` (`localStorage`)
-- Boot: `applyTheme(resolveInitialTheme())` in each app `main.tsx`
-- Toggle: `ThemeToggle` in `AppShell`
+Dark is the source of truth and the boot default when `localStorage` key `balloons.ui.theme` is empty.
 
-## Glass + color roles
+- Field: `oklch(0.13 0.02 280)`
+- Accent: amber `oklch(0.78 0.17 55)`
+- Spectrum for charts and status: cyan, magenta, yellow, red, violet, blue (`--chart-1` … `--chart-7`)
+- Glow only on the active nav mark, focus, and chart strokes
 
-- Surfaces: `.bb-glass` / `.bb-glass-solid` (soft blur, thin border)
-- Semantic tokens: `--accent`, `--success`, `--warning`, `--danger`, `--info`, `--chart-1…7`
-- Dark: saturated accents on dark glass («soft neon», no bloom filters)
-- Light: same roles, higher contrast on primary CTA
-- Rule: one primary CTA per page; status colors only for status — no color vinaigrette
+Light uses the same hues, darkened for contrast, with no glow. Tokens override HeroUI's own `--background`, `--foreground`, `--surface`, `--overlay`, `--border`, `--field-background`, `--field-border`, and `--accent`, so drawers and fields follow the palette.
+
+`applyTheme` / `resolveInitialTheme` / `toggleTheme` live in `packages/ui/src/theme/theme.ts`. Both apps call `applyTheme(resolveInitialTheme())` before render and wrap the tree in `UiProvider`. That provider renders the page and mounts `Toast.Provider` beside it: the provider is the toast region, and its children are the toast template, not the application.
+
+Both `index.css` files declare `@source '../../../packages/ui/src'` so utilities that exist only in the kit (the shell, drawers, charts) are generated.
+
+## Surfaces
+
+Panels are solid: `.bb-panel`. `.bb-glass` and `.bb-glass-solid` are aliases of that panel so older markup does not paint a blur. Content in `AppShell` is full width. Login stays a narrow card.
+
+## Shell
+
+`AppShell` takes `productLabel`, `navItems` (`to`, `label`, optional `group`, optional `end`), `onLogout`, and an optional `footerItem` (slices uses it for Status, so Health is not a primary group).
+
+- Sidebar groups, icons, collapse to icons (`balloons.ui.sidebar`)
+- Top bar: HeroUI breadcrumbs (from `PageHeader` `crumbs`, otherwise the active nav group), theme, log out
+- Mobile: the same groups in a HeroUI drawer
 
 ## Public API
 
-| Export                                                       | Role                              |
-| ------------------------------------------------------------ | --------------------------------- |
-| `Button`, `Field`, `TextInput`, `TextSelect`, `TextTextarea` | Forms / actions                   |
-| `Badge`, `Banner`                                            | Status / feedback                 |
-| `MetricStrip`, `Metric`                                      | Summary metrics row               |
-| `Tabs`, `TabPanel`                                           | Controlled tab list               |
-| `MultiSelect`, `joinMultiValue`, `splitMultiValue`           | Multi-value select + wire helpers |
-| `Skeleton`, `ChartSkeleton`, `TableSkeleton`                 | Loading placeholders              |
-| `TableShell`, `Th`, `Td`                                     | Tables                            |
-| `PageHeader`, `QueryState`, `FilterBar`, `Dialog`            | Page chrome                       |
-| `AppShell`                                                   | Sidebar (md+) / Drawer (mobile)   |
-| `SeriesChart`, `PieChartCard`                                | Recharts wrappers                 |
-| `ThemeToggle`, `applyTheme`, `resolveInitialTheme`, …        | Theme helpers                     |
+| Export                                             | Role                                                                                   |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `Button`                                           | HeroUI button. `variant`: `primary` / `secondary` / `danger`. `onClick` maps to press. |
+| `Field`, `TextInput`, `TextSelect`, `TextTextarea` | Label plus HeroUI input, select, textarea                                              |
+| `MultiSelect`, `joinMultiValue`, `splitMultiValue` | Multiple HeroUI select and the comma wire helpers                                      |
+| `DateRangeField`, `Segmented`                      | Calendar range (ISO dates) and preset buttons                                          |
+| `Badge`, `Banner`                                  | Chip status and form-error strip                                                       |
+| `Metric`, `MetricStrip`                            | Summary figures                                                                        |
+| `Tabs`, `TabPanel`                                 | HeroUI tabs with the kit's `items` / `value` / `onChange`                              |
+| `TableShell`, `Th`, `Td`                           | Sticky header, row hover, optional `numeric`                                           |
+| `PageHeader`, `QueryState`, `FilterBar`            | Page title, empty/error block, toolbar                                                 |
+| `Dialog`, `ConfirmButton`, `FormDrawer`            | Modal, destructive confirm, create/edit drawer                                         |
+| `Skeleton`, `ChartSkeleton`, `TableSkeleton`       | HeroUI skeleton                                                                        |
+| `UiProvider`, `toast`                              | Toast portal and imperative toast                                                      |
+| `AppShell`                                         | Shared chrome                                                                          |
+| `SeriesChart`, `PieChartCard`                      | Recharts. `SeriesChart` `variant` is `line` or `area`                                  |
+| `ThemeToggle` and theme helpers                    | Light / dark                                                                           |
 
-`QueryState` supports `variant` (`text` \| `skeleton` \| `chart` \| `table`) and optional `onRetry`.
-
-### `AppShell` props
-
-```ts
-{
-  productLabel: string;
-  navItems: { to: string; label: string; end?: boolean }[];
-  onLogout: () => void;
-  children?: ReactNode; // default <Outlet />
-}
-```
-
-Apps keep auth + nav lists; chrome lives in `@balloons/ui`.
-
-## App wiring
-
-```css
-@import 'tailwindcss';
-@import '@balloons/ui/styles.css';
-```
-
-```ts
-import { Button, PageHeader, AppShell } from '@balloons/ui';
-```
-
-Local `components/ui/*` duplicates are removed. `JobStatusBadge` stays app-local (different status maps: `completed` vs `ready`).
+`QueryState` empty and error states are a title, one sentence, and an optional Retry. Variants `text` | `skeleton` | `chart` | `table` still pick the loading placeholder.
 
 ## Tests
 
-Vitest + happy-dom under `packages/ui/src/**/*.test.tsx` (theme, Button/Banner, AppShell, chart empty state).
+Vitest + happy-dom under `packages/ui/src/**/*.test.ts(x)`: theme default dark, palette tokens, button press, shell groups, tabs, query retry, chart empty state.

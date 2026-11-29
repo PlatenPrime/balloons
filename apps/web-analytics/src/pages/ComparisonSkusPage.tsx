@@ -97,7 +97,7 @@ export function ComparisonSkusPage() {
     <div className="space-y-4">
       <PageHeader
         title="Comparison · skus"
-        description="Selected competitor SKUs share"
+        description="A hand-picked set of competitor SKUs. Share is calculated only for the selection."
         actions={
           <ApplyFiltersButton
             onClick={() => {
@@ -108,7 +108,7 @@ export function ComparisonSkusPage() {
         }
       />
 
-      <div className="grid gap-3 rounded-xl bb-glass p-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 rounded-xl bb-panel p-4 sm:grid-cols-2 lg:grid-cols-3">
         <DateRangeFields
           dateFrom={draft.dateFrom}
           dateTo={draft.dateTo}
@@ -129,7 +129,7 @@ export function ComparisonSkusPage() {
           </TextSelect>
         </Field>
         {!draft.selectAll ? (
-          <Field label="SKUs" hint="Hold Ctrl/Cmd to multi-select">
+          <Field label="SKUs">
             <MultiSelect
               options={skuOptions}
               value={selectedSkuIds}

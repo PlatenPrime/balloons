@@ -58,10 +58,13 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
-      <form onSubmit={onSubmit} className="bb-glass w-full max-w-sm space-y-4 rounded-2xl p-6">
+      <form onSubmit={onSubmit} className="bb-panel w-full max-w-sm space-y-4 rounded-2xl p-6">
         <div>
-          <h1 className="text-lg font-semibold text-foreground">Sign in</h1>
-          <p className="mt-1 text-sm text-muted">web-slices ops · JWT against local api</p>
+          <p className="text-[11px] font-medium tracking-[0.16em] text-accent uppercase">
+            balloons
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Slices</h1>
+          <p className="mt-1 text-sm text-muted">Sign in to the operations desk.</p>
         </div>
 
         <Field label="Username">

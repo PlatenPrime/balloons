@@ -43,8 +43,12 @@ describe('theme', () => {
     expect(toggleTheme('dark')).toBe('light');
   });
 
-  it('resolves stored theme over system preference', () => {
-    window.localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+  it('resolves stored theme over the dark default', () => {
+    window.localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    expect(resolveInitialTheme()).toBe('light');
+  });
+
+  it('defaults to dark when storage is empty', () => {
     expect(resolveInitialTheme()).toBe('dark');
   });
 });

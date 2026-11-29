@@ -1,27 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
+import { Button } from '../primitives/Button.js';
 import { applyTheme, resolveInitialTheme, toggleTheme, type BalloonsTheme } from './theme.js';
 
 export function ThemeToggle({ className = '' }: { className?: string }) {
-  const [theme, setTheme] = useState<BalloonsTheme>('light');
-
-  useEffect(() => {
+  const [theme, setTheme] = useState<BalloonsTheme>(() => {
     const initial = resolveInitialTheme();
     applyTheme(initial);
-    setTheme(initial);
-  }, []);
+    return initial;
+  });
 
   return (
-    <button
-      type="button"
-      className={[
-        'bb-glass inline-flex items-center justify-center rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent/15',
-        className,
-      ].join(' ')}
+    <Button
+      variant="secondary"
+      size="sm"
+      className={className}
       aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
       onClick={() => setTheme((prev) => toggleTheme(prev))}
     >
       {theme === 'dark' ? 'Light' : 'Dark'}
-    </button>
+    </Button>
   );
 }

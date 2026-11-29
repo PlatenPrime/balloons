@@ -19,14 +19,10 @@ function writeStorage(key: string, value: string): void {
 }
 
 export function resolveInitialTheme(): BalloonsTheme {
-  if (typeof window === 'undefined') return 'light';
+  if (typeof window === 'undefined') return 'dark';
   const stored = readStorage(THEME_STORAGE_KEY);
   if (stored === 'light' || stored === 'dark') return stored;
-  try {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  } catch {
-    return 'light';
-  }
+  return 'dark';
 }
 
 export function applyTheme(theme: BalloonsTheme): void {

@@ -19,9 +19,27 @@ describe('Button', () => {
       </Button>,
     );
     const btn = screen.getByRole('button', { name: 'Save' });
-    expect(btn.className).toContain('bg-accent');
+    expect(btn.className).toContain('button--primary');
     await user.click(btn);
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('forwards a real mouse event to onClick', async () => {
+    const user = userEvent.setup();
+    let currentTarget: EventTarget | null = null;
+    let hasPreventDefault = false;
+    const onClick = vi.fn(
+      (event: { currentTarget: EventTarget | null; preventDefault?: () => void }) => {
+        currentTarget = event.currentTarget;
+        hasPreventDefault = typeof event.preventDefault === 'function';
+      },
+    );
+    render(<Button onClick={onClick}>Save</Button>);
+    const btn = screen.getByRole('button', { name: 'Save' });
+    await user.click(btn);
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(currentTarget).toBe(btn);
+    expect(hasPreventDefault).toBe(true);
   });
 });
 

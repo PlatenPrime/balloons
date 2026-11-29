@@ -13,11 +13,13 @@ import {
   QueryState,
   Banner,
   Button,
+  ConfirmButton,
   Field,
   TextSelect,
   TableShell,
   Th,
   Td,
+  toast,
 } from '@balloons/ui';
 
 function jobPayload(job: { payload: unknown }): Record<string, unknown> | null {
@@ -68,6 +70,7 @@ export function JobsPage() {
     mutationFn: (id: string) => api.cancelSliceJob(id),
     onSuccess: async () => {
       setError(null);
+      toast('Slice job cancelled');
       await queryClient.invalidateQueries({ queryKey: ['slice-jobs'] });
     },
     onError: (err) => {
@@ -87,7 +90,7 @@ export function JobsPage() {
         }
       />
 
-      <div className="flex flex-wrap items-end gap-3 bb-glass rounded-xl p-3">
+      <div className="flex flex-wrap items-end gap-3 bb-panel rounded-xl p-3">
         <Field label="Kind">
           <TextSelect
             value={filters.kind ?? ''}
@@ -166,13 +169,14 @@ export function JobsPage() {
                     <div className="flex flex-wrap gap-2">
                       <Button onClick={() => setSelectedId(job.id)}>Watch</Button>
                       {!isTerminalSliceJobStatus(job.status) ? (
-                        <Button
-                          variant="danger"
+                        <ConfirmButton
+                          label="Cancel"
+                          title="Cancel this job?"
+                          description="The running job will stop. Work already written stays."
+                          confirmLabel="Cancel job"
                           disabled={cancelMutation.isPending}
-                          onClick={() => cancelMutation.mutate(job.id)}
-                        >
-                          Cancel
-                        </Button>
+                          onConfirm={() => cancelMutation.mutate(job.id)}
+                        />
                       ) : null}
                       {konk && day ? (
                         <Link

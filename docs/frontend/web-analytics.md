@@ -55,8 +55,8 @@ Comparison session: `sessionStorage` key `balloons.web-analytics.comparison` (da
 ## UI-паттерн
 
 Vite + React + TS + TanStack Query + Router + Tailwind v4.  
-Chrome: `PageHeader`, `FilterBar`, date presets (7d / 30d / MTD), `QueryState` (`variant` skeleton/chart/table + Retry).  
-Nav — thin `AppShell` (`balloons / analytics`). Lazy routes; Suspense → `Skeleton`.
+Chrome: `PageHeader` (crumbs into the shell bar), `FilterBar`, HeroUI date range, presets 7d / 30d / MTD, `QueryState`.  
+Nav groups in `AppShell`: Reports, Compare, Export. Sales is a line chart; stock is an area chart. Excel kinds are cards. Lazy routes; Suspense → `Skeleton`.
 
 ## Тесты
 

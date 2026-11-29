@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Tabs as HeroTabs } from '@heroui/react';
 
 export type TabItem = {
   id: string;
@@ -17,31 +18,22 @@ export function Tabs({
   className?: string;
 }) {
   return (
-    <div
-      role="tablist"
-      className={`inline-flex flex-wrap gap-1 rounded-xl border border-surface-border bg-surface/50 p-1 ${className}`}
+    <HeroTabs
+      className={className}
+      selectedKey={value}
+      onSelectionChange={(key) => onChange(String(key))}
     >
-      {items.map((item) => {
-        const isActive = item.id === value;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            className={[
-              'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-              isActive
-                ? 'bg-accent text-accent-foreground shadow-sm'
-                : 'text-muted hover:bg-accent/10 hover:text-foreground',
-            ].join(' ')}
-            onClick={() => onChange(item.id)}
-          >
-            {item.label}
-          </button>
-        );
-      })}
-    </div>
+      <HeroTabs.ListContainer>
+        <HeroTabs.List aria-label="Sections">
+          {items.map((item) => (
+            <HeroTabs.Tab key={item.id} id={item.id}>
+              {item.label}
+              <HeroTabs.Indicator />
+            </HeroTabs.Tab>
+          ))}
+        </HeroTabs.List>
+      </HeroTabs.ListContainer>
+    </HeroTabs>
   );
 }
 

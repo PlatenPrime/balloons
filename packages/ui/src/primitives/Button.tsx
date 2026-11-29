@@ -1,29 +1,45 @@
 import type { ButtonHTMLAttributes } from 'react';
+import { Button as HeroButton } from '@heroui/react';
 
 type Variant = 'primary' | 'secondary' | 'danger';
+type Size = 'sm' | 'md' | 'lg';
 
-const variantClass: Record<Variant, string> = {
-  primary:
-    'border-transparent bg-accent text-accent-foreground hover:opacity-90 shadow-[0_0_0_1px_color-mix(in_oklch,var(--accent)_40%,transparent)]',
-  secondary: 'bb-glass border-surface-border text-foreground hover:bg-accent/10',
-  danger: 'border-transparent bg-danger text-danger-foreground hover:opacity-90',
-};
+const heroVariant = {
+  primary: 'primary',
+  secondary: 'secondary',
+  danger: 'danger',
+} as const;
 
 export function Button({
   variant = 'secondary',
-  className = '',
+  size = 'md',
+  className,
   type = 'button',
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
+  disabled,
+  onClick,
+  children,
+  slot,
+  'aria-label': ariaLabel,
+  'aria-expanded': ariaExpanded,
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: Variant;
+  size?: Size;
+  slot?: string;
+}) {
   return (
-    <button
-      type={type}
-      className={[
-        'inline-flex items-center justify-center rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-60',
-        variantClass[variant],
-        className,
-      ].join(' ')}
-      {...props}
-    />
+    <HeroButton
+      variant={heroVariant[variant]}
+      size={size}
+      {...(className ? { className } : {})}
+      fullWidth={className?.includes('w-full') ?? false}
+      {...(disabled === undefined ? {} : { isDisabled: disabled })}
+      type={type === 'submit' || type === 'reset' ? type : 'button'}
+      {...(slot ? { slot } : {})}
+      {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}
+      {...(ariaExpanded === undefined ? {} : { 'aria-expanded': ariaExpanded })}
+      {...(onClick ? { onClick } : {})}
+    >
+      {children}
+    </HeroButton>
   );
 }

@@ -36,7 +36,8 @@ export function StatisticsProdPage() {
     <div className="space-y-4">
       <PageHeader
         title="Statistics · prod"
-        description="Skugr groups for konk + manufacturer"
+        description={`Groups for ${applied.konk} · ${applied.prod}`}
+        crumbs={[{ label: 'Statistics', to: '/statistics' }, { label: applied.prod || 'Prod' }]}
         actions={
           <ApplyFiltersButton
             onClick={() => {

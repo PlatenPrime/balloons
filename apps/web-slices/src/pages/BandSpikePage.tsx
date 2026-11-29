@@ -15,6 +15,7 @@ import {
   PageHeader,
   Banner,
   Button,
+  ConfirmButton,
   Field,
   TextInput,
   TextTextarea,
@@ -177,7 +178,7 @@ export function BandSpikePage() {
         }
       />
 
-      <div className="grid gap-3 bb-glass rounded-xl p-4 md:grid-cols-3">
+      <div className="grid gap-3 bb-panel rounded-xl p-4 md:grid-cols-3">
         <Field label="Konk">
           <KonkNameSelect value={draftKonk} onChange={(e) => setDraftKonk(e.target.value)} />
         </Field>
@@ -229,13 +230,14 @@ export function BandSpikePage() {
         >
           Preview correct
         </Button>
-        <Button
-          variant="danger"
+        <ConfirmButton
+          label="Apply correct"
+          title="Apply the band correction?"
+          description="This writes the correction for the selected product. Preview first if you have not."
+          confirmLabel="Apply correct"
           disabled={!hasRun || !selectedProductId || correctMutation.isPending}
-          onClick={() => correctMutation.mutate(true)}
-        >
-          Apply correct
-        </Button>
+          onConfirm={() => correctMutation.mutate(true)}
+        />
       </div>
 
       {error ? <Banner tone="error">{error}</Banner> : null}

@@ -9,6 +9,7 @@ import {
   QueryState,
   Banner,
   Button,
+  ConfirmButton,
   Field,
   TextInput,
   TextTextarea,
@@ -95,7 +96,7 @@ export function KonkDetailPage() {
         onRetry={() => void konkQuery.refetch()}
       >
         {konkQuery.data ? (
-          <section className="space-y-3 bb-glass rounded-xl p-4">
+          <section className="space-y-3 bb-panel rounded-xl p-4">
             <div className="grid gap-3 md:grid-cols-2">
               <Field label="Name (immutable)">
                 <TextInput value={konkQuery.data.name} disabled />
@@ -127,14 +128,21 @@ export function KonkDetailPage() {
               >
                 Save
               </Button>
-              <Button
-                variant="danger"
-                disabled={deleteMutation.isPending}
-                onClick={() => deleteMutation.mutate()}
-              >
-                Delete
-              </Button>
             </div>
+            <section className="space-y-2 rounded-xl border border-danger/40 p-4">
+              <h2 className="text-sm font-semibold text-danger">Danger zone</h2>
+              <p className="text-sm text-muted">
+                Deleting removes this konk from the local catalog.
+              </p>
+              <ConfirmButton
+                label="Delete"
+                title="Delete this konk?"
+                description="This removes the konk from the local catalog and cannot be undone."
+                confirmLabel="Delete"
+                disabled={deleteMutation.isPending}
+                onConfirm={() => deleteMutation.mutate()}
+              />
+            </section>
             {error ? <Banner tone="error">{error}</Banner> : null}
           </section>
         ) : null}

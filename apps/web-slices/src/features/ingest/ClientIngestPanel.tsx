@@ -104,7 +104,7 @@ export function ClientIngestPanel({ konkName }: { konkName: string }) {
       : 'info';
 
   return (
-    <section className="space-y-3 bb-glass rounded-xl p-4">
+    <section className="space-y-3 bb-panel rounded-xl p-4">
       <div>
         <h2 className="text-base font-semibold text-foreground">Client ingest</h2>
         <p className="text-sm text-muted">

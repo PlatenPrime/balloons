@@ -18,6 +18,7 @@ import {
   QueryState,
   Banner,
   Button,
+  ConfirmButton,
   Field,
   TextInput,
   TextTextarea,
@@ -194,7 +195,7 @@ export function StockBandDetailPage() {
         onRetry={() => void bandQuery.refetch()}
       >
         {bandQuery.data ? (
-          <dl className="grid gap-2 bb-glass rounded-xl p-4 text-sm md:grid-cols-2">
+          <dl className="grid gap-2 bb-panel rounded-xl p-4 text-sm md:grid-cols-2">
             <div>
               <dt className="text-muted">Konk</dt>
               <dd className="font-mono text-xs">
@@ -209,7 +210,7 @@ export function StockBandDetailPage() {
         ) : null}
       </QueryState>
 
-      <section className="space-y-3 bb-glass rounded-xl p-4">
+      <section className="space-y-3 bb-panel rounded-xl p-4">
         <h2 className="text-sm font-semibold text-foreground">Update</h2>
         <div className="grid gap-3 md:grid-cols-3">
           <Field label="stockMin">
@@ -230,17 +231,25 @@ export function StockBandDetailPage() {
           >
             Save
           </Button>
-          <Button
-            variant="danger"
-            disabled={deleteMutation.isPending}
-            onClick={() => deleteMutation.mutate()}
-          >
-            Delete
-          </Button>
         </div>
       </section>
 
-      <section className="space-y-3 bb-glass rounded-xl p-4">
+      <section className="space-y-2 rounded-xl border border-danger/40 p-4">
+        <h2 className="text-sm font-semibold text-danger">Danger zone</h2>
+        <p className="text-sm text-muted">
+          Deleting removes this stock band from the local catalog.
+        </p>
+        <ConfirmButton
+          label="Delete"
+          title="Delete this band?"
+          description="This removes the band from the local catalog and cannot be undone."
+          confirmLabel="Delete"
+          disabled={deleteMutation.isPending}
+          onConfirm={() => deleteMutation.mutate()}
+        />
+      </section>
+
+      <section className="space-y-3 bb-panel rounded-xl p-4">
         <h2 className="text-sm font-semibold text-foreground">Discover / batch-correct</h2>
         <div className="grid gap-3 md:grid-cols-2">
           <Field label="dateFrom">

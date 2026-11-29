@@ -9,10 +9,7 @@ export function FilterBar({
 }) {
   return (
     <div
-      className={[
-        'bb-glass grid gap-3 rounded-xl p-4 sm:grid-cols-2 lg:grid-cols-5',
-        className,
-      ].join(' ')}
+      className={['bb-panel flex flex-wrap items-end gap-3 rounded-xl p-4', className].join(' ')}
     >
       {children}
     </div>

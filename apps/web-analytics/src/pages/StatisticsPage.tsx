@@ -3,12 +3,16 @@ import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Field,
+  FilterBar,
   Metric,
   MetricStrip,
   PageHeader,
   PieChartCard,
   QueryState,
+  TableShell,
+  Td,
   TextSelect,
+  Th,
 } from '@balloons/ui';
 import { api } from '../api/client.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
@@ -56,7 +60,8 @@ export function StatisticsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Statistics"
-        description="Manufacturer pie for a konk · drill into prod"
+        description="Manufacturer share for one konk. Open a row to drill into the producer."
+        crumbs={[{ label: 'Reports', to: '/statistics' }, { label: 'Statistics' }]}
         actions={
           <ApplyFiltersButton
             onClick={() => {
@@ -66,7 +71,7 @@ export function StatisticsPage() {
         }
       />
 
-      <div className="grid gap-3 rounded-xl bb-glass p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <FilterBar>
         <Field label="Konk">
           <TextSelect
             value={draft.konk}
@@ -84,7 +89,7 @@ export function StatisticsPage() {
           dateTo={draft.dateTo}
           onChange={(patch) => setDraft({ ...draft, ...patch })}
         />
-      </div>
+      </FilterBar>
 
       {query.data ? (
         <MetricStrip>
@@ -101,30 +106,44 @@ export function StatisticsPage() {
         variant="chart"
         onRetry={() => void query.refetch()}
       >
-        <PieChartCard data={pieData} />
-        <ul className="space-y-1 text-sm">
-          {pieData.map((row) => {
-            const href = `/statistics/prod?konk=${encodeURIComponent(applied.konk)}&prod=${encodeURIComponent(row.prodName)}&dateFrom=${encodeURIComponent(applied.dateFrom)}&dateTo=${encodeURIComponent(applied.dateTo)}`;
-            return (
-              <li key={row.prodName}>
-                <Link
-                  className="text-sky-700 underline"
-                  to={href}
-                  onMouseEnter={() => {
-                    void prefetchKonkProdGroups(queryClient, {
-                      konk: applied.konk,
-                      prod: row.prodName,
-                      dateFrom: applied.dateFrom,
-                      dateTo: applied.dateTo,
-                    });
-                  }}
-                >
-                  {row.name}: {row.value} pcs
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="grid items-start gap-4 xl:grid-cols-2">
+          <PieChartCard data={pieData} />
+          <TableShell label="Manufacturers">
+            <thead>
+              <tr>
+                <Th>Manufacturer</Th>
+                <Th>Sales pcs</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...pieData]
+                .sort((a, b) => b.value - a.value)
+                .map((row) => {
+                  const href = `/statistics/prod?konk=${encodeURIComponent(applied.konk)}&prod=${encodeURIComponent(row.prodName)}&dateFrom=${encodeURIComponent(applied.dateFrom)}&dateTo=${encodeURIComponent(applied.dateTo)}`;
+                  return (
+                    <tr key={row.prodName}>
+                      <Td>
+                        <Link
+                          to={href}
+                          onMouseEnter={() => {
+                            void prefetchKonkProdGroups(queryClient, {
+                              konk: applied.konk,
+                              prod: row.prodName,
+                              dateFrom: applied.dateFrom,
+                              dateTo: applied.dateTo,
+                            });
+                          }}
+                        >
+                          {row.name}
+                        </Link>
+                      </Td>
+                      <Td numeric>{row.value}</Td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </TableShell>
+        </div>
       </QueryState>
     </div>
   );

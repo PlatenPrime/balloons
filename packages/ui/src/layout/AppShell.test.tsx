@@ -38,8 +38,8 @@ function renderShell() {
             <AppShell
               productLabel="balloons / analytics"
               navItems={[
-                { to: '/sales', label: 'Sales' },
-                { to: '/stock', label: 'Stock' },
+                { to: '/sales', label: 'Sales', group: 'Reports' },
+                { to: '/stock', label: 'Stock', group: 'Reports' },
               ]}
               onLogout={onLogout}
             />
@@ -57,9 +57,11 @@ function renderShell() {
 describe('AppShell', () => {
   it('renders product label and sidebar nav links', () => {
     renderShell();
-    expect(screen.getAllByText('balloons / analytics').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('balloons').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('analytics').length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: 'Sales' }).length).toBeGreaterThan(0);
     expect(screen.getByText('Sales page')).toBeTruthy();
+    expect(screen.getAllByText('Reports').length).toBeGreaterThan(0);
   });
 
   it('opens mobile drawer from Menu button', async () => {

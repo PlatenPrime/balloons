@@ -74,7 +74,7 @@ export function ComparisonKonksPage() {
     <div className="space-y-4">
       <PageHeader
         title="Comparison · konks"
-        description="Peer konk pie for a manufacturer"
+        description="One manufacturer, split across peer konks. This is a market share view, not a SKU pick."
         actions={
           <ApplyFiltersButton
             onClick={() => {
@@ -85,7 +85,7 @@ export function ComparisonKonksPage() {
         }
       />
 
-      <div className="grid gap-3 rounded-xl bb-glass p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 rounded-xl bb-panel p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Prod">
           <TextSelect
             value={draft.prod}
@@ -103,7 +103,7 @@ export function ComparisonKonksPage() {
           dateTo={draft.dateTo}
           onChange={(patch) => setDraft({ ...draft, ...patch })}
         />
-        <Field label="Exclude konks" hint="Hold Ctrl/Cmd to multi-select">
+        <Field label="Exclude konks">
           <MultiSelect
             options={(konksQuery.data?.items ?? []).map((k) => ({
               value: k.name,

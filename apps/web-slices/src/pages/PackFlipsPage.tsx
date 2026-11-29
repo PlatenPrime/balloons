@@ -15,6 +15,7 @@ import {
   PageHeader,
   Banner,
   Button,
+  ConfirmButton,
   Field,
   TextInput,
   TextTextarea,
@@ -154,7 +155,7 @@ export function PackFlipsPage() {
         }
       />
 
-      <div className="grid gap-3 bb-glass rounded-xl p-4 md:grid-cols-2">
+      <div className="grid gap-3 bb-panel rounded-xl p-4 md:grid-cols-2">
         <Field label="Konk">
           <KonkNameSelect value={draftKonk} onChange={(e) => setDraftKonk(e.target.value)} />
         </Field>
@@ -190,12 +191,14 @@ export function PackFlipsPage() {
         >
           Preview
         </Button>
-        <Button
+        <ConfirmButton
+          label="Apply"
+          title="Apply pack-flips?"
+          description="This writes corrections for the previewed products in the selected range."
+          confirmLabel="Apply"
           disabled={!hasRun || applyMutation.isPending || productIds.length === 0}
-          onClick={() => applyMutation.mutate()}
-        >
-          Apply
-        </Button>
+          onConfirm={() => applyMutation.mutate()}
+        />
       </div>
 
       {error ? <Banner tone="error">{error}</Banner> : null}

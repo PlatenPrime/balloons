@@ -531,9 +531,52 @@ Cart/AJAX konk may set `meta.responses` → companion JSON under the pack.
 
 ---
 
+### Phase 9.5 — Visual rebuild
+
+**Precondition:** Phase 8 и Phase 9 закрыты. Phase 10 не стартует, пока DoD 9.5 не закрыт.
+
+**Цель:** оба фронта выглядят как один современный продукт. Тёмная тема — палитра референса (чёрное поле, янтарь, циан, маджента, жёлтый, красный). Светлая — те же оттенки без свечения. HeroUI v3 (Apache-2.0) остаётся: ограничение лицензии нет, кастрация была в самодельных нативных контролах.
+
+**Сделать:**
+
+- [x] Вписать фазу и решение «HeroUI остаётся, примитивы — его компоненты» в `docs/frontend/design-system.md`
+- [x] Тёмные токены референса в `packages/ui/src/styles.css`, включая `--overlay`, `--border`, `--field-background`, radius
+- [x] Светлые токены из тех же hue, с контрастом текста и акцента
+- [x] Geist + Geist Mono вместо IBM Plex
+- [x] Boot theme = dark, если в storage пусто (`balloons.ui.theme`)
+- [x] Убрать голубое стекло и ambient-градиент; панели solid + hairline
+- [x] `SeriesChart` / `PieChartCard`: спектр референса, свой холст, ось, сетка, тултип; stock — area
+- [x] `AppShell`: группы, иконки, неон-метка активного пункта, сайдбар сворачивается до иконок
+- [x] Верхняя полоса: breadcrumbs, контекст, тема, выход
+- [x] Снять `max-w-6xl` с data-страниц; узкая колонка только у логина и коротких форм
+- [x] Мобильный drawer с теми же группами
+- [x] `Button` на HeroUI (primary / secondary / danger), внешний API кита сохранён
+- [x] Поля на HeroUI Input / Select / Textarea / Autocomplete; нативного `<select>` в продукте нет
+- [x] Таблица: липкая шапка, hover строки, выравнивание чисел, пустое состояние слотом
+- [x] Card, Metric, Badge, Tabs, Skeleton, dialog на HeroUI; подтверждение на delete и опасный apply
+- [x] Toast на poll / cancel / download; баннер остаётся для ошибок формы
+- [x] `QueryState`: заголовок, одна фраза, одно действие
+- [x] Фильтры аналитики: календарь диапазона, segmented 7d/30d/MTD, Select сущностей
+- [x] Sales: тулбар, метрики, график на ширину холста
+- [x] Stock: тот же каркас, серия area
+- [x] Statistics и drill: крошки, пай в спектре, ранжированная таблица, chart и table рядом
+- [x] SKU by date и SKU range: тот же каркас drill, konk/sku в шапке
+- [x] Comparison: табы в шапке, SKU через множественный выбор, режимы различимы
+- [x] Excel: kind карточками, форма в панели, задачи со статус-чипами и действиями в строке
+- [x] Оба логина: тёмная карточка продукта, без подзаголовка про JWT
+- [x] Навигация slices: Catalog / Monitor / Corrections; Health вне основного меню
+- [x] Списки каталога: создание и правка в drawer, не формой под таблицей
+- [x] Деталки: шапка, секции, опасная зона отдельно
+- [x] Day slices: метрики дня, Run / Compensation / Cancel, точки и invalid вкладками, правка точки в drawer. Jobs, pack-flips, band-spike, stock-bands в каркасе тулбар → действие → таблица → подтверждение
+- [x] Health — статус-карточка, не JSON. Попап расширения на тех же токенах. Проход роутов, доки, тесты, `format:check` + lint + build + typecheck + `test:run`
+
+**DoD:** тёмная тема читается как референс; светлая — та же семья без неона; в продукте нет нативного `<select>` и колонки `max-w-6xl`; оба приложения делят один шелл и один кит; контракты роутов и API те же. **Закрыто.**
+
+---
+
 ### Phase 10 — Performance & convenience
 
-**Precondition:** Phase 7 + осмысленный UX Phase 8/9.
+**Precondition:** Phase 7 + осмысленный UX Phase 8/9 + DoD Phase 9.5.
 
 **Цель:** быстрый сервис на live reads и больших таблицах.
 
@@ -601,7 +644,7 @@ Cart/AJAX konk may set `meta.responses` → companion JSON under the pack.
 | sku-reporting rollup                 | 4 + 4.1; live RO read Phase 7; writer Phase 12 |
 | sku-sales/chart reports              | 4 + 4.1 + 5.0/5.3 + **7 RO** + **8** UX        |
 | excel-jobs (sku kinds only)          | 4 + 4.1 + 5.0/5.3 + **8** forms                |
-| CI design system / shells            | **6**                                          |
+| CI design system / shells            | **6** + **9.5** visual rebuild                 |
 | Performance / virtualization         | **10**                                         |
 | Roles / TG / skugr-fill              | **11**                                         |
 | btrade-slices / sharik product_rests | **rejected** — peer konk only                  |
@@ -629,8 +672,9 @@ Cart/AJAX konk may set `meta.responses` → companion JSON under the pack.
 4. **Phase 7** — dual persistence (analytics RO live + slices local); не писать в live.
 5. **Phase 8** — analytics product UX на live.
 6. **Phase 9** — slices ops product UX на local.
-7. **Phase 10** — performance & convenience.
-8. **Phase 11** — platform (roles, TG, lease, fill).
-9. **Phase 12** — writer cutover — **только** после явного Go + runbook.
+7. **Phase 9.5** — visual rebuild (палитра референса, HeroUI-компоненты). Phase 10 ждёт её DoD.
+8. **Phase 10** — performance & convenience.
+9. **Phase 11** — platform (roles, TG, lease, fill).
+10. **Phase 12** — writer cutover — **только** после явного Go + runbook.
 
 Чекбоксы здесь — статус прогресса. Новые идеи → Backlog или правка фазы **до** старта работ по ней. Не прыгать через фазу без DoD предыдущей (Phase 6∥7 UI/persist допустимы параллельно по договорённости сессии, но writer cutover — строго последний).

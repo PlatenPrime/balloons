@@ -1,3 +1,5 @@
+import { Skeleton as HeroSkeleton } from '@heroui/react';
+
 export function Skeleton({
   className = '',
   lines = 1,
@@ -7,21 +9,14 @@ export function Skeleton({
   lines?: number;
 }) {
   if (lines <= 1) {
-    return (
-      <div
-        className={`animate-pulse rounded-lg bg-surface-border/60 ${className || 'h-4 w-full'}`}
-        aria-hidden
-      />
-    );
+    return <HeroSkeleton className={className || 'h-4 w-full rounded-lg'} />;
   }
   return (
     <div className={`space-y-2 ${className}`} aria-hidden>
-      {Array.from({ length: lines }, (_, i) => (
-        <div
-          key={i}
-          className={`animate-pulse rounded-lg bg-surface-border/60 h-4 ${
-            i === lines - 1 ? 'w-[66%]' : 'w-full'
-          }`}
+      {Array.from({ length: lines }, (_, index) => (
+        <HeroSkeleton
+          key={index}
+          className={`h-4 rounded-lg ${index === lines - 1 ? 'w-[66%]' : 'w-full'}`}
         />
       ))}
     </div>
@@ -29,12 +24,7 @@ export function Skeleton({
 }
 
 export function ChartSkeleton({ className = '' }: { className?: string }) {
-  return (
-    <div
-      className={`bb-glass animate-pulse rounded-xl border border-surface-border ${className || 'h-64 w-full'}`}
-      aria-hidden
-    />
-  );
+  return <HeroSkeleton className={`rounded-xl ${className || 'h-80 w-full'}`} />;
 }
 
 export function TableSkeleton({
@@ -47,11 +37,11 @@ export function TableSkeleton({
   className?: string;
 }) {
   return (
-    <div className={`space-y-2 ${className}`} aria-hidden>
-      {Array.from({ length: rows }, (_, r) => (
-        <div key={r} className="flex gap-2">
-          {Array.from({ length: cols }, (_, c) => (
-            <Skeleton key={c} className="h-8 flex-1" />
+    <div className={`bb-panel space-y-2 rounded-xl p-3 ${className}`} aria-hidden>
+      {Array.from({ length: rows }, (_, row) => (
+        <div key={row} className="flex gap-2">
+          {Array.from({ length: cols }, (_, col) => (
+            <Skeleton key={col} className="h-8 flex-1" />
           ))}
         </div>
       ))}

@@ -11,6 +11,7 @@ import {
   Banner,
   Button,
   Field,
+  FormDrawer,
   TextInput,
   TextSelect,
   TableShell,
@@ -34,6 +35,7 @@ export function SkusPage() {
   const [productId, setProductId] = useState('');
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [isCreateOpen, setCreateOpen] = useState(false);
 
   const listQuery = useQuery({
     queryKey: ['catalog', 'skus', filters],
@@ -56,6 +58,7 @@ export function SkusPage() {
       setError(null);
       setTitle('');
       setProductId('');
+      setCreateOpen(false);
       await queryClient.invalidateQueries({ queryKey: ['catalog', 'skus'] });
     },
     onError: (err) => setError(formatApiError(err, 'Create failed')),
@@ -63,9 +66,17 @@ export function SkusPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Competitor SKUs" description="Catalog SKUs" />
+      <PageHeader
+        title="Competitor SKUs"
+        description="Catalog SKUs"
+        actions={
+          <Button variant="primary" onClick={() => setCreateOpen(true)}>
+            Create
+          </Button>
+        }
+      />
 
-      <div className="flex flex-wrap items-end gap-3 bb-glass rounded-xl p-3">
+      <div className="flex flex-wrap items-end gap-3 bb-panel rounded-xl p-3">
         <Field label="Konk">
           <KonkNameSelect
             allowEmpty
@@ -144,9 +155,8 @@ export function SkusPage() {
         ) : null}
       </QueryState>
 
-      <section className="space-y-3 bb-glass rounded-xl p-4">
-        <h2 className="text-sm font-semibold text-foreground">Create SKU</h2>
-        <div className="grid gap-3 md:grid-cols-2">
+      <FormDrawer open={isCreateOpen} onOpenChange={setCreateOpen} title="Create SKU">
+        <div className="grid gap-3">
           <Field label="Konk">
             <KonkNameSelect value={konkName} onChange={(e) => setKonkName(e.target.value)} />
           </Field>
@@ -168,7 +178,7 @@ export function SkusPage() {
           Create
         </Button>
         {error ? <Banner tone="error">{error}</Banner> : null}
-      </section>
+      </FormDrawer>
     </div>
   );
 }

@@ -52,8 +52,9 @@ export function StockPage() {
         onRetry={() => void query.refetch()}
       >
         <SeriesChart
+          variant="area"
           data={days}
-          lines={[{ key: 'stock', color: 'var(--chart-1)', name: 'Stock' }]}
+          lines={[{ key: 'stock', color: 'var(--chart-2)', name: 'Stock' }]}
         />
       </QueryState>
     </div>

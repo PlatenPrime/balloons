@@ -167,7 +167,7 @@ export function ExcelKindForm({
           dateTo={value.dateTo}
           onChange={(patch) => onChange({ ...value, ...patch })}
         />
-        <Field label="Skugrs (optional)" hint="Hold Ctrl/Cmd to multi-select">
+        <Field label="Skugrs (optional)">
           <MultiSelect
             options={(skugrsQuery.data?.items ?? []).map((g) => ({
               value: g.id,
@@ -234,7 +234,7 @@ export function ExcelKindForm({
           </Field>
         </>
       ) : (
-        <Field label="SKUs" hint="Hold Ctrl/Cmd to multi-select">
+        <Field label="SKUs">
           <MultiSelect
             options={(skusQuery.data?.items ?? []).map((s) => ({
               value: s.id,

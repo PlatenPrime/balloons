@@ -2,9 +2,13 @@ import type { ReactNode } from 'react';
 
 export function Metric({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
-    <div className="bb-glass min-w-0 flex-1 rounded-xl border border-surface-border px-4 py-3">
-      <div className="text-xs font-medium uppercase tracking-wide text-muted">{label}</div>
-      <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-foreground">
+    <div className="bb-panel relative min-w-36 flex-1 overflow-hidden rounded-xl px-4 py-3 pl-5">
+      <span
+        className="absolute inset-y-3 left-0 w-0.5 rounded-full bg-accent dark:shadow-[0_0_12px_var(--accent)]"
+        aria-hidden
+      />
+      <div className="text-[11px] font-medium tracking-[0.14em] text-muted uppercase">{label}</div>
+      <div className="mt-2 font-mono text-2xl font-semibold tracking-tight text-foreground tabular-nums">
         {value}
       </div>
       {hint ? <div className="mt-0.5 text-xs text-muted">{hint}</div> : null}

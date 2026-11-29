@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   Banner,
   Field,
+  FilterBar,
   PageHeader,
   QueryState,
   SeriesChart,
@@ -56,12 +57,14 @@ export function SkuRangePage() {
     <div className="space-y-4">
       <PageHeader
         title="SKU · range"
-        description="Daily sales/revenue for a competitor SKU"
+        description={
+          applied.skuId
+            ? `Daily sales · ${applied.skuId}`
+            : 'Daily sales and revenue for a competitor SKU'
+        }
+        crumbs={[{ label: 'Statistics', to: '/statistics' }, { label: 'SKU range' }]}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Link className="text-sm text-sky-700 underline" to="/statistics">
-              ← Statistics
-            </Link>
             <ApplyFiltersButton
               onClick={() => {
                 setSearchParams(writeSkuRangeSearch(draft));
@@ -71,7 +74,7 @@ export function SkuRangePage() {
         }
       />
 
-      <div className="grid gap-3 rounded-xl bb-glass p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <FilterBar>
         <Field label="SKU">
           {skusQuery.data?.items.length ? (
             <TextSelect
@@ -98,7 +101,7 @@ export function SkuRangePage() {
           dateTo={draft.dateTo}
           onChange={(patch) => setDraft({ ...draft, ...patch })}
         />
-      </div>
+      </FilterBar>
 
       {!applied.skuId ? <Banner tone="warn">Pick a SKU, then Apply.</Banner> : null}
 
@@ -110,39 +113,41 @@ export function SkuRangePage() {
         variant="chart"
         onRetry={() => void query.refetch()}
       >
-        <SeriesChart
-          data={days.map((d) => ({
-            date: d.date,
-            sales: d.sales,
-            revenue: d.revenue,
-          }))}
-          lines={[
-            { key: 'sales', color: 'var(--chart-1)', name: 'Sales' },
-            { key: 'revenue', color: 'var(--chart-2)', name: 'Revenue' },
-          ]}
-        />
-        <TableShell>
-          <thead className="border-b border-surface-border bg-foreground/5">
-            <tr>
-              <Th>Date</Th>
-              <Th>sales</Th>
-              <Th>revenue</Th>
-              <Th>price</Th>
-              <Th>delivery</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {days.map((row) => (
-              <tr key={row.date} className="border-t border-surface-border/60">
-                <Td className="font-mono text-xs">{row.date}</Td>
-                <Td>{row.sales}</Td>
-                <Td>{row.revenue}</Td>
-                <Td>{row.price}</Td>
-                <Td>{row.isDeliveryDay ? 'yes' : '—'}</Td>
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <SeriesChart
+            data={days.map((d) => ({
+              date: d.date,
+              sales: d.sales,
+              revenue: d.revenue,
+            }))}
+            lines={[
+              { key: 'sales', color: 'var(--chart-1)', name: 'Sales' },
+              { key: 'revenue', color: 'var(--chart-2)', name: 'Revenue' },
+            ]}
+          />
+          <TableShell>
+            <thead className="border-b border-surface-border bg-foreground/5">
+              <tr>
+                <Th>Date</Th>
+                <Th>sales</Th>
+                <Th>revenue</Th>
+                <Th>price</Th>
+                <Th>delivery</Th>
               </tr>
-            ))}
-          </tbody>
-        </TableShell>
+            </thead>
+            <tbody>
+              {days.map((row) => (
+                <tr key={row.date} className="border-t border-surface-border/60">
+                  <Td className="font-mono text-xs">{row.date}</Td>
+                  <Td numeric>{row.sales}</Td>
+                  <Td numeric>{row.revenue}</Td>
+                  <Td numeric>{row.price}</Td>
+                  <Td>{row.isDeliveryDay ? 'yes' : '—'}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </TableShell>
+        </div>
       </QueryState>
     </div>
   );

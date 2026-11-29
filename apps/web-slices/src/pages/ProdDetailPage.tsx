@@ -3,7 +3,15 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { formatApiError } from '../lib/apiError.js';
-import { PageHeader, QueryState, Banner, Button, Field, TextInput } from '@balloons/ui';
+import {
+  PageHeader,
+  QueryState,
+  Banner,
+  Button,
+  ConfirmButton,
+  Field,
+  TextInput,
+} from '@balloons/ui';
 
 export function ProdDetailPage() {
   const { name = '' } = useParams();
@@ -69,7 +77,7 @@ export function ProdDetailPage() {
         onRetry={() => void query.refetch()}
       >
         {query.data ? (
-          <section className="space-y-3 bb-glass rounded-xl p-4">
+          <section className="space-y-3 bb-panel rounded-xl p-4">
             <div className="grid gap-3 md:grid-cols-2">
               <Field label="Name (immutable)">
                 <TextInput value={query.data.name} disabled />
@@ -89,14 +97,21 @@ export function ProdDetailPage() {
               >
                 Save
               </Button>
-              <Button
-                variant="danger"
-                disabled={deleteMutation.isPending}
-                onClick={() => deleteMutation.mutate()}
-              >
-                Delete
-              </Button>
             </div>
+            <section className="space-y-2 rounded-xl border border-danger/40 p-4">
+              <h2 className="text-sm font-semibold text-danger">Danger zone</h2>
+              <p className="text-sm text-muted">
+                Deleting removes this record from the local catalog.
+              </p>
+              <ConfirmButton
+                label="Delete"
+                title="Delete this record?"
+                description="This removes it from the local catalog and cannot be undone."
+                confirmLabel="Delete"
+                disabled={deleteMutation.isPending}
+                onConfirm={() => deleteMutation.mutate()}
+              />
+            </section>
             {error ? <Banner tone="error">{error}</Banner> : null}
           </section>
         ) : null}

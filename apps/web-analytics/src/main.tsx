@@ -1,4 +1,4 @@
-import { applyTheme, resolveInitialTheme } from '@balloons/ui';
+import { applyTheme, resolveInitialTheme, UiProvider } from '@balloons/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -29,7 +29,9 @@ createRoot(rootEl).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
-          <App />
+          <UiProvider>
+            <App />
+          </UiProvider>
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

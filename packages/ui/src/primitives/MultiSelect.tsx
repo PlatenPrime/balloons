@@ -1,4 +1,4 @@
-import type { ChangeEvent } from 'react';
+import { ListBox, Select } from '@heroui/react';
 
 export type MultiSelectOption = {
   value: string;
@@ -9,7 +9,6 @@ export function MultiSelect({
   options,
   value,
   onChange,
-  size = 6,
   disabled,
   className = '',
   emptyLabel = 'No options',
@@ -22,33 +21,40 @@ export function MultiSelect({
   className?: string;
   emptyLabel?: string;
 }) {
-  function handleChange(e: ChangeEvent<HTMLSelectElement>) {
-    const next = Array.from(e.target.selectedOptions, (o) => o.value);
-    onChange(next);
-  }
-
   if (options.length === 0) {
     return <p className="text-sm text-muted">{emptyLabel}</p>;
   }
 
   return (
-    <select
-      multiple
-      size={Math.min(size, Math.max(options.length, 2))}
-      disabled={disabled}
+    <Select
+      {...(className ? { className } : {})}
+      fullWidth
+      variant="secondary"
+      aria-label="Choose several"
+      selectionMode="multiple"
       value={value}
-      onChange={handleChange}
-      className={[
-        'bb-glass-solid w-full rounded-lg border border-surface-border bg-surface-solid px-3 py-2 text-sm text-foreground outline-none transition-shadow focus:ring-2 focus:ring-accent/40',
-        className,
-      ].join(' ')}
+      {...(disabled === undefined ? {} : { isDisabled: disabled })}
+      placeholder="Select"
+      onChange={(keys) => {
+        const list = Array.isArray(keys) ? keys : keys == null ? [] : [keys];
+        onChange(list.map((key) => String(key)));
+      }}
     >
-      {options.map((opt) => (
-        <option key={opt.value} value={opt.value}>
-          {opt.label}
-        </option>
-      ))}
-    </select>
+      <Select.Trigger>
+        <Select.Value />
+        <Select.Indicator />
+      </Select.Trigger>
+      <Select.Popover>
+        <ListBox selectionMode="multiple">
+          {options.map((option) => (
+            <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
+              {option.label}
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          ))}
+        </ListBox>
+      </Select.Popover>
+    </Select>
   );
 }
 
@@ -61,6 +67,6 @@ export function splitMultiValue(raw: string | null | undefined): string[] {
   if (!raw?.trim()) return [];
   return raw
     .split(',')
-    .map((s) => s.trim())
+    .map((part) => part.trim())
     .filter(Boolean);
 }

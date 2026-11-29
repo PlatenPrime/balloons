@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   Banner,
   Field,
+  FilterBar,
   Metric,
   MetricStrip,
   PageHeader,
@@ -50,12 +51,14 @@ export function SkuByDatePage() {
     <div className="space-y-4">
       <PageHeader
         title="SKU · by date"
-        description="Single-day metrics for a competitor SKU"
+        description={
+          applied.skuId
+            ? `Single day · ${applied.skuId}`
+            : 'Single-day metrics for a competitor SKU'
+        }
+        crumbs={[{ label: 'Statistics', to: '/statistics' }, { label: 'SKU day' }]}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Link className="text-sm text-sky-700 underline" to="/statistics">
-              ← Statistics
-            </Link>
             <ApplyFiltersButton
               onClick={() => {
                 setSearchParams(writeSkuByDateSearch(draft));
@@ -65,7 +68,7 @@ export function SkuByDatePage() {
         }
       />
 
-      <div className="grid gap-3 rounded-xl bb-glass p-4 sm:grid-cols-2">
+      <FilterBar>
         <Field label="SKU">
           {skusQuery.data?.items.length ? (
             <TextSelect
@@ -94,7 +97,7 @@ export function SkuByDatePage() {
             onChange={(e) => setDraft({ ...draft, date: e.target.value })}
           />
         </Field>
-      </div>
+      </FilterBar>
 
       {!applied.skuId ? <Banner tone="warn">Pick a SKU, then Apply.</Banner> : null}
 
