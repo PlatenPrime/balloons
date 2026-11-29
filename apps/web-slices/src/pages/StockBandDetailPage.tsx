@@ -7,6 +7,7 @@ import { useSliceJobPoll } from '../hooks/useSliceJobPoll.js';
 import { formatApiError } from '../lib/apiError.js';
 import { validateRangeCap } from '../lib/rangeCap.js';
 import {
+  DEFAULT_SLICE_KONK,
   dateInputToWireDay,
   parseCorrectionsSearch,
   wireDayToDateInput,
@@ -89,7 +90,9 @@ export function StockBandDetailPage() {
     .filter(Boolean);
 
   const applyFilters = () => {
-    const konk = bandQuery.data?.konk.name ?? filters.konk;
+    // Band entity is authoritative; use ?? so empty strings are preserved (not treated as missing).
+    // filters.konk is always set by parseCorrectionsSearch (defaults to DEFAULT_SLICE_KONK).
+    const konk = bandQuery.data?.konk.name ?? filters.konk ?? DEFAULT_SLICE_KONK;
     setSearchParams(
       writeCorrectionsSearch({
         konk,
