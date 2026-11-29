@@ -11,12 +11,19 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: false,
     sourcemap: true,
-    // IIFE lib build already uses codeSplitting: false (single file); no inlineDynamicImports.
     lib: {
       entry: path.join(root, 'src/content/web-slices-bridge.ts'),
       name: 'BalloonsWebSlicesBridge',
       formats: ['iife'],
       fileName: () => 'content.js',
+    },
+    // MV3 content scripts must be one classic IIFE file (no ES chunks).
+    // Vite defaults IIFE to codeSplitting:false; set it explicitly so we do not rely on that.
+    // Prefer codeSplitting over deprecated inlineDynamicImports (ignored when splitting is off).
+    rolldownOptions: {
+      output: {
+        codeSplitting: false,
+      },
     },
   },
 });
