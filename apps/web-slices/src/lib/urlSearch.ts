@@ -108,11 +108,13 @@ export function buildCorrectionsHref(
   path: '/pack-flips' | '/band-spike' | '/stock-bands',
   next: Partial<CorrectionsSearch> & Pick<CorrectionsSearch, 'konk'>,
 ): string {
+  const dateFrom = next.dateFrom ?? DEFAULT_SLICE_DAY;
   const full: CorrectionsSearch = {
     konk: next.konk,
     productIds: next.productIds ?? '',
-    dateFrom: next.dateFrom ?? DEFAULT_SLICE_DAY,
-    dateTo: next.dateTo ?? next.dateFrom ?? DEFAULT_SLICE_DAY,
+    dateFrom,
+    // When dateTo is omitted, mirror the resolved dateFrom (not a second independent default).
+    dateTo: next.dateTo ?? dateFrom,
   };
   if (next.stockMin) full.stockMin = next.stockMin;
   if (next.stockMax) full.stockMax = next.stockMax;

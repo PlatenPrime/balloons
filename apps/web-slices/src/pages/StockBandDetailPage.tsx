@@ -89,9 +89,10 @@ export function StockBandDetailPage() {
     .filter(Boolean);
 
   const applyFilters = () => {
+    const konk = bandQuery.data?.konk.name ?? filters.konk;
     setSearchParams(
       writeCorrectionsSearch({
-        konk: filters.konk || bandQuery.data?.konk.name || 'air',
+        konk,
         productIds: draftProductIds,
         dateFrom: draftFrom,
         dateTo: draftTo,

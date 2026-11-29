@@ -83,6 +83,20 @@ describe('urlSearch', () => {
     expect(buildCorrectionsHref('/pack-flips', { konk: 'air', productIds: 'x' })).toContain(
       'productIds=x',
     );
+    const onlyFrom = new URLSearchParams(
+      buildCorrectionsHref('/band-spike', {
+        konk: 'air',
+        productIds: 'p1',
+        dateFrom: '2026-08-01T00:00:00.000Z',
+      }).split('?')[1],
+    );
+    expect(onlyFrom.get('dateFrom')).toBe('2026-08-01T00:00:00.000Z');
+    expect(onlyFrom.get('dateTo')).toBe('2026-08-01T00:00:00.000Z');
+    const noDates = new URLSearchParams(
+      buildCorrectionsHref('/pack-flips', { konk: 'air', productIds: 'x' }).split('?')[1],
+    );
+    expect(noDates.get('dateFrom')).toBe(DEFAULT_SLICE_DAY);
+    expect(noDates.get('dateTo')).toBe(DEFAULT_SLICE_DAY);
     expect(parseJobsSearch(writeJobsSearch({ kind: 'slice.run', konk: 'air' }))).toEqual({
       kind: 'slice.run',
       konk: 'air',
