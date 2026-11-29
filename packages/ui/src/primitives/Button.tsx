@@ -1,8 +1,9 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, ComponentProps, MouseEvent } from 'react';
 import { Button as HeroButton } from '@heroui/react';
 
 type Variant = 'primary' | 'secondary' | 'danger';
 type Size = 'sm' | 'md' | 'lg';
+type HeroOnClick = NonNullable<ComponentProps<typeof HeroButton>['onClick']>;
 
 const heroVariant = {
   primary: 'primary',
@@ -26,6 +27,12 @@ export function Button({
   size?: Size;
   slot?: string;
 }) {
+  const handleClick: HeroOnClick | undefined = onClick
+    ? (event) => {
+        onClick(event as unknown as MouseEvent<HTMLButtonElement>);
+      }
+    : undefined;
+
   return (
     <HeroButton
       variant={heroVariant[variant]}
@@ -37,7 +44,7 @@ export function Button({
       {...(slot ? { slot } : {})}
       {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}
       {...(ariaExpanded === undefined ? {} : { 'aria-expanded': ariaExpanded })}
-      {...(onClick ? { onClick } : {})}
+      {...(handleClick ? { onClick: handleClick } : {})}
     >
       {children}
     </HeroButton>
