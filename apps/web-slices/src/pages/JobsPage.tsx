@@ -3,13 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../api/client.js';
 import { JobStatusBadge } from '../components/JobStatusBadge.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { QueryState } from '../components/QueryState.js';
-import { Banner } from '../components/ui/Banner.js';
-import { Button } from '../components/ui/Button.js';
-import { TableShell, Td, Th } from '../components/ui/TableShell.js';
 import { useSliceJobPoll } from '../hooks/useSliceJobPoll.js';
 import { isTerminalSliceJobStatus } from '../lib/jobStatus.js';
+import { PageHeader, QueryState, Banner, Button, TableShell, Th, Td } from '@balloons/ui';
 
 export function JobsPage() {
   const queryClient = useQueryClient();
@@ -57,7 +53,7 @@ export function JobsPage() {
       >
         {listQuery.data ? (
           <TableShell>
-            <thead className="border-b border-slate-200 bg-slate-50">
+            <thead className="border-b border-surface-border bg-foreground/5">
               <tr>
                 <Th>Id</Th>
                 <Th>Kind</Th>
@@ -68,7 +64,7 @@ export function JobsPage() {
             </thead>
             <tbody>
               {listQuery.data.items.map((job) => (
-                <tr key={job.id} className="border-t border-slate-100">
+                <tr key={job.id} className="border-t border-surface-border/60">
                   <Td className="font-mono text-xs">{job.id}</Td>
                   <Td className="font-mono text-xs">{job.kind}</Td>
                   <Td>

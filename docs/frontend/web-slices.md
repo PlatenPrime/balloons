@@ -58,8 +58,9 @@ Seeded demo konk: `air`. Default day на `/slices`: `2026-07-15T00:00:00.000Z` 
 ## UI-паттерн
 
 Fetcher (TanStack Query) → page container → view; фильтры в URL; jobs через `useSliceJobPoll`.  
-Локальные slate/Tailwind примитивы в `src/components/ui` (shadcn-_подобные_, без shadcn CLI).  
-Shell/nav только ops.
+UI: shared [`@balloons/ui`](./design-system.md) (HeroUI + glass tokens + `AppShell` sidebar/drawer).  
+Nav list — app-local thin wrapper around shared shell (`balloons / slices`).  
+Build: ops pages через `React.lazy`; Vite `codeSplitting` groups — `heroui` + `vendor-react`.
 
 ## DoD
 

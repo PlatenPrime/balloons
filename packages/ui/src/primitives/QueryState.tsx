@@ -13,11 +13,11 @@ export function QueryState({
   emptyMessage?: string;
   children: ReactNode;
 }) {
-  if (isLoading) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (isLoading) return <p className="text-sm text-muted">Loading…</p>;
   if (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return <p className="text-sm text-red-600">{message}</p>;
+    return <p className="text-sm text-danger">{message}</p>;
   }
-  if (isEmpty) return <p className="text-sm text-slate-500">{emptyMessage}</p>;
+  if (isEmpty) return <p className="text-sm text-muted">{emptyMessage}</p>;
   return <>{children}</>;
 }

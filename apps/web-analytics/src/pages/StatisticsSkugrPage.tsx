@@ -2,13 +2,19 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { QueryState } from '../components/QueryState.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
-import { SeriesChart } from '../components/SeriesChart.js';
-import { Banner } from '../components/ui/Banner.js';
-import { Field, TextInput, TextSelect } from '../components/ui/Field.js';
-import { TableShell, Td, Th } from '../components/ui/TableShell.js';
+import {
+  PageHeader,
+  QueryState,
+  Banner,
+  Field,
+  TextInput,
+  TextSelect,
+  TableShell,
+  Th,
+  Td,
+  SeriesChart,
+} from '@balloons/ui';
 import {
   parseSkugrDrillSearch,
   writeSkugrDrillSearch,
@@ -67,7 +73,7 @@ export function StatisticsSkugrPage() {
         }
       />
 
-      <div className="grid gap-3 rounded border border-slate-200 bg-white p-4 sm:grid-cols-3">
+      <div className="grid gap-3 rounded bb-glass rounded-xl p-4 sm:grid-cols-3">
         <Field label="Skugr">
           {skugrsQuery.data?.items.length ? (
             <TextSelect
@@ -120,7 +126,7 @@ export function StatisticsSkugrPage() {
               revenue: d.revenue,
             }))}
             lines={[
-              { key: 'sales', color: '#0f172a', name: 'Sales' },
+              { key: 'sales', color: 'var(--chart-1)', name: 'Sales' },
               { key: 'stock', color: '#64748b', name: 'Stock' },
             ]}
           />
@@ -135,7 +141,7 @@ export function StatisticsSkugrPage() {
       >
         {skusQuery.data ? (
           <TableShell>
-            <thead className="border-b border-slate-200 bg-slate-50">
+            <thead className="border-b border-surface-border bg-foreground/5">
               <tr>
                 <Th>SKU</Th>
                 <Th>salesPcs</Th>
@@ -144,7 +150,7 @@ export function StatisticsSkugrPage() {
             </thead>
             <tbody>
               {skusQuery.data.data.map((row) => (
-                <tr key={row.skuId} className="border-t border-slate-100">
+                <tr key={row.skuId} className="border-t border-surface-border/60">
                   <Td>{row.title}</Td>
                   <Td>{row.salesPcs}</Td>
                   <Td>{row.salesUah}</Td>

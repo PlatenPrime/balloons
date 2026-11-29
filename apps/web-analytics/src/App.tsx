@@ -30,7 +30,7 @@ const ExcelPage = lazy(() =>
 );
 
 function RouteFallback() {
-  return <p className="text-sm text-slate-500">Loading…</p>;
+  return <p className="text-sm text-muted">Loading…</p>;
 }
 
 export function App() {

@@ -2,11 +2,17 @@ import { WebApiClientError } from '@balloons/web-api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../../api/client.js';
-import { Banner } from '../../components/ui/Banner.js';
-import { Button } from '../../components/ui/Button.js';
-import { Field, TextInput, TextTextarea } from '../../components/ui/Field.js';
-import { TableShell, Td, Th } from '../../components/ui/TableShell.js';
-import { QueryState } from '../../components/QueryState.js';
+import {
+  QueryState,
+  Banner,
+  Button,
+  Field,
+  TextInput,
+  TextTextarea,
+  TableShell,
+  Th,
+  Td,
+} from '@balloons/ui';
 import {
   formatIngestError,
   formatIngestFailure,
@@ -89,10 +95,10 @@ export function ClientIngestPanel({ konkName }: { konkName: string }) {
   const capturingSkuId = captureUi.capturingSkuId;
 
   return (
-    <section className="space-y-3 border border-slate-200 bg-white p-4">
+    <section className="space-y-3 bb-glass rounded-xl p-4">
       <div>
-        <h2 className="text-base font-semibold text-slate-900">Client ingest</h2>
-        <p className="text-sm text-slate-500">
+        <h2 className="text-base font-semibold text-foreground">Client ingest</h2>
+        <p className="text-sm text-muted">
           Pending invalid SKUs → extension Capture or paste HTML → POST /slices/{konkName}/ingest
         </p>
       </div>
@@ -105,7 +111,7 @@ export function ClientIngestPanel({ konkName }: { konkName: string }) {
       >
         {pendingQuery.data ? (
           <TableShell>
-            <thead className="border-b border-slate-200 bg-slate-50">
+            <thead className="border-b border-surface-border bg-foreground/5">
               <tr>
                 <Th>SKU</Th>
                 <Th>Product</Th>
@@ -116,7 +122,7 @@ export function ClientIngestPanel({ konkName }: { konkName: string }) {
             </thead>
             <tbody>
               {pendingQuery.data.items.map((item) => (
-                <tr key={item.skuId} className="border-t border-slate-100">
+                <tr key={item.skuId} className="border-t border-surface-border/60">
                   <Td className="font-mono text-xs">{item.skuId}</Td>
                   <Td className="font-mono text-xs">{item.productId}</Td>
                   <Td>{item.title}</Td>

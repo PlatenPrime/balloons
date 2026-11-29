@@ -232,7 +232,7 @@ Cart/AJAX konk may set `meta.responses` → companion JSON under the pack.
 **Front:** Vite + React + TS + TanStack Query + React Router + Zod + react-hook-form; Tailwind; с Phase 6 — **HeroUI** через `packages/ui`.  
 **Shared front:** `packages/web-api-client` — typed fetch + Zod DTO; `packages/ui` — design system.  
 **Persist (Phase 7+):** `mongodb` driver / adapters в `packages/mongo`; unit engine — memory.  
-**Scripts (root):** `ci` = `format:check && lint && build && typecheck && test:run` (`typecheck` после `build`); `dev:api`, `dev:web-slices`, `dev:web-analytics`.  
+**Scripts (root):** `ci` = `format:check && lint && build && typecheck && test:run` (`typecheck` после `build`); `dev` = api + оба фронта (`concurrently`); также `dev:api`, `dev:web-slices`, `dev:web-analytics`.  
 **CI:** GitHub Actions, Node 26, `npm ci` → `npm run ci`.  
 **Rules:** `.cursor/rules` — модульность, docs, dto, tests, telegram mocks.
 
@@ -458,13 +458,13 @@ Cart/AJAX konk may set `meta.responses` → companion JSON under the pack.
 
 **Сделать:**
 
-- [ ] `packages/ui` — HeroUI + Tailwind tokens + typography
-- [ ] Layout primitives: `AppShell`, sidebar, page header, table shell, filter bar, banners, dialogs
-- [ ] Chart wrappers (общие для analytics; опционально ops detail charts)
-- [ ] Миграция `web-slices` и `web-analytics` на `@balloons/ui` (роуты без смены контрактов)
-- [ ] `docs/frontend/design-system.md`
+- [x] `packages/ui` — HeroUI + Tailwind tokens + typography
+- [x] Layout primitives: `AppShell`, sidebar, page header, table shell, filter bar, banners, dialogs
+- [x] Chart wrappers (общие для analytics; опционально ops detail charts)
+- [x] Миграция `web-slices` и `web-analytics` на `@balloons/ui` (роуты без смены контрактов)
+- [x] `docs/frontend/design-system.md`
 
-**DoD:** оба app выглядят как один продукт; локальные `Button`/`Field`/shell-дубли удалены или thin wrappers над `packages/ui`.
+**DoD:** оба app выглядят как один продукт; локальные `Button`/`Field`/shell-дубли удалены или thin wrappers над `packages/ui`. **Закрыто.**
 
 ---
 

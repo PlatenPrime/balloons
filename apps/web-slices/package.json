@@ -11,6 +11,7 @@
     "test": "vitest run --config ../../vitest.config.ts"
   },
   "dependencies": {
+    "@balloons/ui": "*",
     "@balloons/web-api-client": "*",
     "@hookform/resolvers": "^5.2.2",
     "@tanstack/react-query": "^5.90.5",

@@ -2,11 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { QueryState } from '../components/QueryState.js';
 import { ApplyFiltersButton, ReportRangeFilters } from '../components/ReportFilters.js';
-import { Banner } from '../components/ui/Banner.js';
-import { TableShell, Td, Th } from '../components/ui/TableShell.js';
+import { PageHeader, QueryState, Banner, TableShell, Th, Td } from '@balloons/ui';
 import {
   parseReportRangeSearch,
   writeReportRangeSearch,
@@ -64,7 +61,7 @@ export function StatisticsProdPage() {
       >
         {query.data ? (
           <TableShell>
-            <thead className="border-b border-slate-200 bg-slate-50">
+            <thead className="border-b border-surface-border bg-foreground/5">
               <tr>
                 <Th>Group</Th>
                 <Th>salesPcs</Th>
@@ -73,7 +70,7 @@ export function StatisticsProdPage() {
             </thead>
             <tbody>
               {query.data.data.map((row) => (
-                <tr key={row.skugrId} className="border-t border-slate-100">
+                <tr key={row.skugrId} className="border-t border-surface-border/60">
                   <Td>
                     <Link
                       className="text-sky-700 underline"

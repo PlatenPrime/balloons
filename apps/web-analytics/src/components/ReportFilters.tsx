@@ -1,8 +1,8 @@
+import { Button, Field, FilterBar, TextInput, TextSelect } from '@balloons/ui';
 import { useQuery } from '@tanstack/react-query';
+
 import { api } from '../api/client.js';
 import type { ReportRangeSearch } from '../lib/urlSearch.js';
-import { Button } from './ui/Button.js';
-import { Field, TextInput, TextSelect } from './ui/Field.js';
 
 export function ReportRangeFilters({
   value,
@@ -28,7 +28,7 @@ export function ReportRangeFilters({
   });
 
   return (
-    <div className="grid gap-3 rounded border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
+    <FilterBar>
       <Field label="Konk">
         <TextSelect
           value={value.konk}
@@ -94,7 +94,7 @@ export function ReportRangeFilters({
           </TextSelect>
         </Field>
       ) : null}
-    </div>
+    </FilterBar>
   );
 }
 

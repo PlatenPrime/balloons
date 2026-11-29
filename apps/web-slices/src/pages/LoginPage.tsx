@@ -1,9 +1,11 @@
-import { zodResolver } from '@hookform/resolvers/zod';
+import { Button, Field, TextInput } from '@balloons/ui';
 import { WebApiClientError } from '@balloons/web-api-client';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
+
 import { useAuth } from '../auth/AuthContext.js';
 
 const loginSchema = z.object({
@@ -56,49 +58,31 @@ export function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm space-y-4 border border-slate-200 bg-white p-6 shadow-sm"
-      >
+      <form onSubmit={onSubmit} className="bb-glass w-full max-w-sm space-y-4 rounded-2xl p-6">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">Sign in</h1>
-          <p className="mt-1 text-sm text-slate-500">web-slices ops · JWT against local api</p>
+          <h1 className="text-lg font-semibold text-foreground">Sign in</h1>
+          <p className="mt-1 text-sm text-muted">web-slices ops · JWT against local api</p>
         </div>
 
-        <label className="block space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Username</span>
-          <input
-            className="w-full rounded border border-slate-300 px-3 py-2"
-            autoComplete="username"
-            {...register('username')}
-          />
+        <Field label="Username">
+          <TextInput autoComplete="username" {...register('username')} />
           {errors.username ? (
-            <span className="text-xs text-red-600">{errors.username.message}</span>
+            <span className="text-xs text-danger">{errors.username.message}</span>
           ) : null}
-        </label>
+        </Field>
 
-        <label className="block space-y-1 text-sm">
-          <span className="font-medium text-slate-700">Password</span>
-          <input
-            type="password"
-            className="w-full rounded border border-slate-300 px-3 py-2"
-            autoComplete="current-password"
-            {...register('password')}
-          />
+        <Field label="Password">
+          <TextInput type="password" autoComplete="current-password" {...register('password')} />
           {errors.password ? (
-            <span className="text-xs text-red-600">{errors.password.message}</span>
+            <span className="text-xs text-danger">{errors.password.message}</span>
           ) : null}
-        </label>
+        </Field>
 
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+        {error ? <p className="text-sm text-danger">{error}</p> : null}
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
-        >
+        <Button type="submit" variant="primary" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? 'Signing in…' : 'Sign in'}
-        </button>
+        </Button>
       </form>
     </div>
   );

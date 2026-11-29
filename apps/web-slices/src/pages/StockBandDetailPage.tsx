@@ -4,13 +4,17 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { JobStatusBadge } from '../components/JobStatusBadge.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { QueryState } from '../components/QueryState.js';
-import { Banner } from '../components/ui/Banner.js';
-import { Button } from '../components/ui/Button.js';
-import { Field, TextInput, TextTextarea } from '../components/ui/Field.js';
 import { useSliceJobPoll } from '../hooks/useSliceJobPoll.js';
 import { DEFAULT_SLICE_DAY } from '../lib/urlSearch.js';
+import {
+  PageHeader,
+  QueryState,
+  Banner,
+  Button,
+  Field,
+  TextInput,
+  TextTextarea,
+} from '@balloons/ui';
 
 export function StockBandDetailPage() {
   const { id = '' } = useParams();
@@ -119,7 +123,7 @@ export function StockBandDetailPage() {
         title={bandQuery.data ? `Band ${bandQuery.data.id}` : id}
         description="Update / delete / discover / batch-correct"
         actions={
-          <Link className="text-sm text-slate-600 underline" to="/stock-bands">
+          <Link className="text-sm text-accent underline" to="/stock-bands">
             ← Stock bands
           </Link>
         }
@@ -127,23 +131,23 @@ export function StockBandDetailPage() {
 
       <QueryState isLoading={bandQuery.isLoading} error={bandQuery.error}>
         {bandQuery.data ? (
-          <dl className="grid gap-2 border border-slate-200 bg-white p-4 text-sm md:grid-cols-2">
+          <dl className="grid gap-2 bb-glass rounded-xl p-4 text-sm md:grid-cols-2">
             <div>
-              <dt className="text-slate-500">Konk</dt>
+              <dt className="text-muted">Konk</dt>
               <dd className="font-mono text-xs">
                 {bandQuery.data.konk.name} ({bandQuery.data.konk.title})
               </dd>
             </div>
             <div>
-              <dt className="text-slate-500">Id</dt>
+              <dt className="text-muted">Id</dt>
               <dd className="font-mono text-xs">{bandQuery.data.id}</dd>
             </div>
           </dl>
         ) : null}
       </QueryState>
 
-      <section className="space-y-3 border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">Update</h2>
+      <section className="space-y-3 bb-glass rounded-xl p-4">
+        <h2 className="text-sm font-semibold text-foreground">Update</h2>
         <div className="grid gap-3 md:grid-cols-3">
           <Field label="stockMin">
             <TextInput value={stockMin} onChange={(e) => setStockMin(e.target.value)} />
@@ -173,8 +177,8 @@ export function StockBandDetailPage() {
         </div>
       </section>
 
-      <section className="space-y-3 border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">Discover / batch-correct</h2>
+      <section className="space-y-3 bb-glass rounded-xl p-4">
+        <h2 className="text-sm font-semibold text-foreground">Discover / batch-correct</h2>
         <div className="grid gap-3 md:grid-cols-2">
           <Field label="dateFrom">
             <TextInput value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />

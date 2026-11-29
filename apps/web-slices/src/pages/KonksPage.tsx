@@ -3,12 +3,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { QueryState } from '../components/QueryState.js';
-import { Banner } from '../components/ui/Banner.js';
-import { Button } from '../components/ui/Button.js';
-import { Field, TextInput } from '../components/ui/Field.js';
-import { TableShell, Td, Th } from '../components/ui/TableShell.js';
+import {
+  PageHeader,
+  QueryState,
+  Banner,
+  Button,
+  Field,
+  TextInput,
+  TableShell,
+  Th,
+  Td,
+} from '@balloons/ui';
 
 export function KonksPage() {
   const queryClient = useQueryClient();
@@ -48,7 +53,7 @@ export function KonksPage() {
       >
         {konksQuery.data ? (
           <TableShell>
-            <thead className="border-b border-slate-200 bg-slate-50">
+            <thead className="border-b border-surface-border bg-foreground/5">
               <tr>
                 <Th>Name</Th>
                 <Th>Title</Th>
@@ -57,9 +62,9 @@ export function KonksPage() {
             </thead>
             <tbody>
               {konksQuery.data.items.map((konk) => (
-                <tr key={konk.id} className="border-t border-slate-100">
+                <tr key={konk.id} className="border-t border-surface-border/60">
                   <Td className="font-mono">
-                    <Link className="text-slate-900 underline" to={`/konks/${konk.name}`}>
+                    <Link className="text-foreground underline" to={`/konks/${konk.name}`}>
                       {konk.name}
                     </Link>
                   </Td>
@@ -72,8 +77,8 @@ export function KonksPage() {
         ) : null}
       </QueryState>
 
-      <section className="space-y-3 border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">Seed konk</h2>
+      <section className="space-y-3 bb-glass rounded-xl p-4">
+        <h2 className="text-sm font-semibold text-foreground">Seed konk</h2>
         <div className="grid gap-3 md:grid-cols-3">
           <Field label="Name">
             <TextInput value={name} onChange={(e) => setName(e.target.value)} />

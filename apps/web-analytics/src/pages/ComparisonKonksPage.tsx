@@ -2,13 +2,17 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { PieChartCard } from '../components/PieChartCard.js';
-import { QueryState } from '../components/QueryState.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
-import { Banner } from '../components/ui/Banner.js';
-import { Field, TextInput, TextSelect } from '../components/ui/Field.js';
 import { mapNamedSalesPie, type SalesPcsRow } from '../lib/reportPies.js';
+import {
+  PageHeader,
+  QueryState,
+  Banner,
+  Field,
+  TextInput,
+  TextSelect,
+  PieChartCard,
+} from '@balloons/ui';
 import {
   parseProdDateRangeSearch,
   writeProdDateRangeSearch,
@@ -65,7 +69,7 @@ export function ComparisonKonksPage() {
         }
       />
 
-      <div className="grid gap-3 rounded border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 rounded bb-glass rounded-xl p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Prod">
           <TextSelect
             value={draft.prod}

@@ -13,10 +13,16 @@ export default defineConfig({
       '@balloons/slice-engine': path.join(root, 'packages/slice-engine/src/index.ts'),
       '@balloons/reporting': path.join(root, 'packages/reporting/src/index.ts'),
       '@balloons/web-api-client': path.join(root, 'packages/web-api-client/src/index.ts'),
+      '@balloons/ui': path.join(root, 'packages/ui/src/index.ts'),
     },
   },
   test: {
-    include: ['apps/**/*.test.ts', 'apps/**/*.test.tsx', 'packages/**/*.test.ts'],
+    include: [
+      'apps/**/*.test.ts',
+      'apps/**/*.test.tsx',
+      'packages/**/*.test.ts',
+      'packages/**/*.test.tsx',
+    ],
     environment: 'node',
   },
 });

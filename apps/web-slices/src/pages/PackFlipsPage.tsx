@@ -2,12 +2,18 @@ import { WebApiClientError } from '@balloons/web-api-client';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../api/client.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { Banner } from '../components/ui/Banner.js';
-import { Button } from '../components/ui/Button.js';
-import { Field, TextInput, TextTextarea } from '../components/ui/Field.js';
-import { TableShell, Td, Th } from '../components/ui/TableShell.js';
 import { DEFAULT_SLICE_DAY, DEFAULT_SLICE_KONK } from '../lib/urlSearch.js';
+import {
+  PageHeader,
+  Banner,
+  Button,
+  Field,
+  TextInput,
+  TextTextarea,
+  TableShell,
+  Th,
+  Td,
+} from '@balloons/ui';
 
 type PackFlipPreview = {
   konkName: string;
@@ -96,7 +102,7 @@ export function PackFlipsPage() {
     <div className="space-y-4">
       <PageHeader title="Pack-flips" description="Preview pack-flip range → apply corrections" />
 
-      <div className="grid gap-3 border border-slate-200 bg-white p-4 md:grid-cols-2">
+      <div className="grid gap-3 bb-glass rounded-xl p-4 md:grid-cols-2">
         <Field label="konk">
           <TextInput value={konk} onChange={(e) => setKonk(e.target.value)} />
         </Field>
@@ -140,7 +146,7 @@ export function PackFlipsPage() {
 
       {preview ? (
         <TableShell>
-          <thead className="border-b border-slate-200 bg-slate-50">
+          <thead className="border-b border-surface-border bg-foreground/5">
             <tr>
               <Th>Product</Th>
               <Th>Decisions</Th>
@@ -153,7 +159,7 @@ export function PackFlipsPage() {
               </tr>
             ) : (
               preview.items.map((item) => (
-                <tr key={item.productId} className="border-t border-slate-100">
+                <tr key={item.productId} className="border-t border-surface-border/60">
                   <Td className="font-mono text-xs">{item.productId}</Td>
                   <Td className="font-mono text-xs">{item.decisions.length}</Td>
                 </tr>

@@ -2,13 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { PieChartCard } from '../components/PieChartCard.js';
-import { QueryState } from '../components/QueryState.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
-import { Banner } from '../components/ui/Banner.js';
-import { Field, TextSelect } from '../components/ui/Field.js';
 import { mapNamedSalesPie, type SalesPcsRow } from '../lib/reportPies.js';
+import { PageHeader, QueryState, Banner, Field, TextSelect, PieChartCard } from '@balloons/ui';
 import {
   parseKonkDateRangeSearch,
   writeKonkDateRangeSearch,
@@ -60,7 +56,7 @@ export function StatisticsPage() {
         }
       />
 
-      <div className="grid gap-3 rounded border border-slate-200 bg-white p-4 sm:grid-cols-3">
+      <div className="grid gap-3 rounded bb-glass rounded-xl p-4 sm:grid-cols-3">
         <Field label="Konk">
           <TextSelect
             value={draft.konk}

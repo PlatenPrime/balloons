@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api/client.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { QueryState } from '../components/QueryState.js';
+import { PageHeader, QueryState } from '@balloons/ui';
 
 export function SkugrDetailPage() {
   const { id = '' } = useParams();
@@ -18,36 +17,36 @@ export function SkugrDetailPage() {
         title={query.data?.title ?? id}
         description="Skugr detail"
         actions={
-          <Link className="text-sm text-slate-600 underline" to="/skugrs">
+          <Link className="text-sm text-accent underline" to="/skugrs">
             ← Skugrs
           </Link>
         }
       />
       <QueryState isLoading={query.isLoading} error={query.error}>
         {query.data ? (
-          <dl className="grid gap-2 border border-slate-200 bg-white p-4 text-sm md:grid-cols-2">
+          <dl className="grid gap-2 bb-glass rounded-xl p-4 text-sm md:grid-cols-2">
             <div>
-              <dt className="text-slate-500">Id</dt>
+              <dt className="text-muted">Id</dt>
               <dd className="font-mono text-xs">{query.data.id}</dd>
             </div>
             <div>
-              <dt className="text-slate-500">Konk</dt>
+              <dt className="text-muted">Konk</dt>
               <dd className="font-mono text-xs">{query.data.konkName}</dd>
             </div>
             <div>
-              <dt className="text-slate-500">Prod</dt>
+              <dt className="text-muted">Prod</dt>
               <dd className="font-mono text-xs">{query.data.prodName}</dd>
             </div>
             <div>
-              <dt className="text-slate-500">isSliced</dt>
+              <dt className="text-muted">isSliced</dt>
               <dd>{String(query.data.isSliced)}</dd>
             </div>
             <div className="md:col-span-2">
-              <dt className="text-slate-500">URL</dt>
+              <dt className="text-muted">URL</dt>
               <dd className="font-mono text-xs">{query.data.url || '—'}</dd>
             </div>
             <div className="md:col-span-2">
-              <dt className="text-slate-500">SKU ids</dt>
+              <dt className="text-muted">SKU ids</dt>
               <dd className="font-mono text-xs">
                 {query.data.skuIds.length ? query.data.skuIds.join(', ') : '—'}
               </dd>

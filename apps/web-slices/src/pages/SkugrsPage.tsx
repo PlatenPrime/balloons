@@ -3,12 +3,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { QueryState } from '../components/QueryState.js';
-import { Banner } from '../components/ui/Banner.js';
-import { Button } from '../components/ui/Button.js';
-import { Field, TextInput, TextSelect } from '../components/ui/Field.js';
-import { TableShell, Td, Th } from '../components/ui/TableShell.js';
+import {
+  PageHeader,
+  QueryState,
+  Banner,
+  Button,
+  Field,
+  TextInput,
+  TextSelect,
+  TableShell,
+  Th,
+  Td,
+} from '@balloons/ui';
 import {
   parseCatalogListSearch,
   patchCatalogListSearch,
@@ -51,7 +57,7 @@ export function SkugrsPage() {
     <div className="space-y-4">
       <PageHeader title="Skugrs" description="Product groups" />
 
-      <div className="flex flex-wrap items-end gap-3 border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-end gap-3 bb-glass rounded-xl p-3">
         <Field label="konkName">
           <TextInput
             value={filters.konkName ?? ''}
@@ -94,7 +100,7 @@ export function SkugrsPage() {
       >
         {listQuery.data ? (
           <TableShell>
-            <thead className="border-b border-slate-200 bg-slate-50">
+            <thead className="border-b border-surface-border bg-foreground/5">
               <tr>
                 <Th>Id</Th>
                 <Th>Konk</Th>
@@ -107,7 +113,7 @@ export function SkugrsPage() {
               {listQuery.data.items.map((row) => (
                 <tr
                   key={row.id}
-                  className="cursor-pointer border-t border-slate-100 hover:bg-slate-50"
+                  className="cursor-pointer border-t border-surface-border/60 hover:bg-accent/5"
                   onClick={() => void navigate(`/skugrs/${row.id}`)}
                 >
                   <Td className="font-mono text-xs">
@@ -126,8 +132,8 @@ export function SkugrsPage() {
         ) : null}
       </QueryState>
 
-      <section className="space-y-3 border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">Seed skugr</h2>
+      <section className="space-y-3 bb-glass rounded-xl p-4">
+        <h2 className="text-sm font-semibold text-foreground">Seed skugr</h2>
         <div className="grid gap-3 md:grid-cols-3">
           <Field label="konkName">
             <TextInput value={konkName} onChange={(e) => setKonkName(e.target.value)} />

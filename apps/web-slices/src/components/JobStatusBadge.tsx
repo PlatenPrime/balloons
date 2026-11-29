@@ -1,4 +1,4 @@
-import { Badge } from './ui/Badge.js';
+import { Badge } from '@balloons/ui';
 
 export function JobStatusBadge({ status }: { status: string }) {
   const tone =

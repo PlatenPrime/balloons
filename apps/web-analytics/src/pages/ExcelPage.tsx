@@ -4,12 +4,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import { api } from '../api/client.js';
 import { JobStatusBadge } from '../components/JobStatusBadge.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { QueryState } from '../components/QueryState.js';
-import { Banner } from '../components/ui/Banner.js';
-import { Button } from '../components/ui/Button.js';
-import { Field, TextSelect, TextTextarea } from '../components/ui/Field.js';
-import { TableShell, Td, Th } from '../components/ui/TableShell.js';
+import {
+  PageHeader,
+  QueryState,
+  Banner,
+  Button,
+  Field,
+  TextSelect,
+  TextTextarea,
+  TableShell,
+  Th,
+  Td,
+} from '@balloons/ui';
 import {
   EXCEL_KINDS,
   defaultParamsForKind,
@@ -116,7 +122,7 @@ export function ExcelPage() {
 
       {error ? <Banner tone="error">{error}</Banner> : null}
 
-      <div className="grid gap-3 rounded border border-slate-200 bg-white p-4 lg:grid-cols-2">
+      <div className="grid gap-3 rounded bb-glass rounded-xl p-4 lg:grid-cols-2">
         <Field label="Kind">
           <TextSelect
             value={kind}
@@ -181,7 +187,7 @@ export function ExcelPage() {
       >
         {listQuery.data ? (
           <TableShell>
-            <thead className="border-b border-slate-200 bg-slate-50">
+            <thead className="border-b border-surface-border bg-foreground/5">
               <tr>
                 <Th>Id</Th>
                 <Th>Kind</Th>
@@ -192,7 +198,7 @@ export function ExcelPage() {
             </thead>
             <tbody>
               {listQuery.data.items.map((job) => (
-                <tr key={job.id} className="border-t border-slate-100">
+                <tr key={job.id} className="border-t border-surface-border/60">
                   <Td className="font-mono text-xs">{job.id}</Td>
                   <Td className="font-mono text-xs">{job.kind}</Td>
                   <Td>

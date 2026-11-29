@@ -2,12 +2,18 @@ import { WebApiClientError } from '@balloons/web-api-client';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../api/client.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { Banner } from '../components/ui/Banner.js';
-import { Button } from '../components/ui/Button.js';
-import { Field, TextInput, TextTextarea } from '../components/ui/Field.js';
-import { TableShell, Td, Th } from '../components/ui/TableShell.js';
 import { DEFAULT_SLICE_DAY, DEFAULT_SLICE_KONK } from '../lib/urlSearch.js';
+import {
+  PageHeader,
+  Banner,
+  Button,
+  Field,
+  TextInput,
+  TextTextarea,
+  TableShell,
+  Th,
+  Td,
+} from '@balloons/ui';
 
 type DiscoverItem = {
   productId: string;
@@ -107,7 +113,7 @@ export function BandSpikePage() {
         description="Discover stock spikes in band → preview / correct"
       />
 
-      <div className="grid gap-3 border border-slate-200 bg-white p-4 md:grid-cols-3">
+      <div className="grid gap-3 bb-glass rounded-xl p-4 md:grid-cols-3">
         <Field label="konk">
           <TextInput value={konk} onChange={(e) => setKonk(e.target.value)} />
         </Field>
@@ -164,7 +170,7 @@ export function BandSpikePage() {
 
       {discover ? (
         <TableShell>
-          <thead className="border-b border-slate-200 bg-slate-50">
+          <thead className="border-b border-surface-border bg-foreground/5">
             <tr>
               <Th>Product</Th>
               <Th>Runs</Th>
@@ -179,7 +185,7 @@ export function BandSpikePage() {
               </tr>
             ) : (
               discover.items.map((item) => (
-                <tr key={item.productId} className="border-t border-slate-100">
+                <tr key={item.productId} className="border-t border-surface-border/60">
                   <Td className="font-mono text-xs">{item.productId}</Td>
                   <Td>{item.runs.length}</Td>
                   <Td className="font-mono">

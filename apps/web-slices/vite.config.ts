@@ -8,4 +8,24 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'heroui',
+              test: /[\\/]node_modules[\\/]@heroui[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'vendor-react',
+              test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+              priority: 15,
+            },
+          ],
+        },
+      },
+    },
+  },
 });

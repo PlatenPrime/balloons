@@ -50,9 +50,10 @@ Default URL filters: `konk=air`, `prod=sample-prod`, `dateFrom=2026-07-14`, `dat
 
 ## UI-паттерн
 
-Тот же стек, что web-slices (Vite + React + TS + TanStack Query + Router + Tailwind v4); отдельный shell (analytics nav).  
-Общего UI-kit пакета нет — примитивы внутри app. Charts: **Recharts**.  
-Build: report/excel pages через `React.lazy`; Vite 8 `codeSplitting` groups — `recharts` + `vendor-react` (entry без 500 KB warning).
+Тот же стек, что web-slices (Vite + React + TS + TanStack Query + Router + Tailwind v4).  
+UI: shared [`@balloons/ui`](./design-system.md); charts — `SeriesChart` / `PieChartCard` из kit (Recharts).  
+Nav — thin `AppShell` wrapper (`balloons / analytics`).  
+Build: report/excel pages через `React.lazy`; Vite 8 `codeSplitting` groups — `recharts` + `vendor-react`.
 
 ## Тесты
 

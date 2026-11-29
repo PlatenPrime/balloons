@@ -15,7 +15,7 @@ Persistence: analytics → live Mongo RO (Phase 7); slices → local Mongo; writ
 
 - Vite + React + TypeScript
 - TanStack Query, React Router, Zod, react-hook-form
-- Tailwind; **Phase 6+:** shared HeroUI via `packages/ui` (per-app hand-rolled primitives — только до миграции)
+- Tailwind + shared HeroUI via [`packages/ui`](./design-system.md) (`@balloons/ui`)
 - Общий клиент: `packages/web-api-client` (typed fetch + Zod DTO)
 
 Ориентир UX — CI-часть `btw-wh/web` (пересборка, не копипаст; без склада / grabo / btrade baseline).  
@@ -24,6 +24,8 @@ Performance principles — ROADMAP §2.7.
 ## Локальный запуск
 
 ```bash
+npm run dev                          # api + web-slices + web-analytics
+# or separately:
 npm run dev:api
 npm run dev:web-slices
 npm run dev:web-analytics
@@ -42,7 +44,7 @@ CORS на api разрешает оба frontend origin (`WEB_SLICES_ORIGIN` / `
 
 ## Документы
 
-- [design-system.md](./design-system.md) — Phase 6 (создаётся вместе с `packages/ui`)
+- [design-system.md](./design-system.md) — Phase 6 `@balloons/ui` (glass, theme, AppShell)
 - [web-slices.md](./web-slices.md) — маршруты и ops flows
 - [web-analytics.md](./web-analytics.md) — маршруты и reports
 - [extension.md](./extension.md) — MV3 + bridge

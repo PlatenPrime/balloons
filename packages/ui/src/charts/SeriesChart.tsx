@@ -9,9 +9,12 @@ import {
   YAxis,
 } from 'recharts';
 
-import type { SeriesPoint } from '../lib/reportSeries.js';
-
-export type { SeriesPoint };
+export type SeriesPoint = {
+  date: string;
+  stock?: number;
+  sales?: number;
+  revenue?: number;
+};
 
 export function SeriesChart({
   data,
@@ -21,17 +24,27 @@ export function SeriesChart({
   lines: Array<{ key: 'stock' | 'sales' | 'revenue'; color: string; name: string }>;
 }) {
   if (data.length === 0) {
-    return <p className="text-sm text-slate-500">No series points for this range.</p>;
+    return <p className="text-sm text-muted">No series points for this range.</p>;
   }
 
   return (
-    <div className="h-80 w-full rounded border border-slate-200 bg-white p-3">
+    <div className="bb-glass h-80 w-full rounded-xl p-3">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-          <XAxis dataKey="date" tick={{ fontSize: 12 }} />
-          <YAxis tick={{ fontSize: 12 }} />
-          <Tooltip />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke="color-mix(in oklch, var(--foreground) 15%, transparent)"
+          />
+          <XAxis dataKey="date" tick={{ fontSize: 12, fill: 'var(--muted)' }} />
+          <YAxis tick={{ fontSize: 12, fill: 'var(--muted)' }} />
+          <Tooltip
+            contentStyle={{
+              background: 'var(--surface-solid)',
+              border: '1px solid var(--surface-border)',
+              borderRadius: '0.75rem',
+              color: 'var(--foreground)',
+            }}
+          />
           <Legend />
           {lines.map((line) => (
             <Line

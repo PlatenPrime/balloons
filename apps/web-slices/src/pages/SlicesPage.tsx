@@ -4,15 +4,20 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { JobStatusBadge } from '../components/JobStatusBadge.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { QueryState } from '../components/QueryState.js';
-import { Banner } from '../components/ui/Banner.js';
-import { Button } from '../components/ui/Button.js';
-import { Field, TextInput } from '../components/ui/Field.js';
-import { TableShell, Td, Th } from '../components/ui/TableShell.js';
 import { useSliceJobPoll } from '../hooks/useSliceJobPoll.js';
 import { filterInvalidDayPoints, isInvalidSlicePoint } from '../lib/invalidPoints.js';
 import { parseSlicesSearch, writeSlicesSearch } from '../lib/urlSearch.js';
+import {
+  PageHeader,
+  QueryState,
+  Banner,
+  Button,
+  Field,
+  TextInput,
+  TableShell,
+  Th,
+  Td,
+} from '@balloons/ui';
 
 export function SlicesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -98,13 +103,13 @@ export function SlicesPage() {
         title="Day slices"
         description="Status, invalid points, sliceJobs run / compensation / cancel"
         actions={
-          <Link className="text-sm text-slate-600 underline" to="/jobs">
+          <Link className="text-sm text-accent underline" to="/jobs">
             All jobs →
           </Link>
         }
       />
 
-      <div className="flex flex-wrap items-end gap-3 border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-end gap-3 bb-glass rounded-xl p-3">
         <Field label="konk">
           <TextInput
             value={konk}
@@ -152,23 +157,23 @@ export function SlicesPage() {
         </Banner>
       ) : null}
 
-      <section className="space-y-2 border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">Day meta</h2>
+      <section className="space-y-2 bb-glass rounded-xl p-4">
+        <h2 className="text-sm font-semibold text-foreground">Day meta</h2>
         <QueryState isLoading={metaQuery.isLoading} error={metaQuery.error}>
           {meta === null ? (
-            <p className="text-sm text-slate-500">No meta for this day yet</p>
+            <p className="text-sm text-muted">No meta for this day yet</p>
           ) : meta ? (
             <dl className="grid gap-2 text-sm md:grid-cols-3">
               <div>
-                <dt className="text-slate-500">Konk</dt>
+                <dt className="text-muted">Konk</dt>
                 <dd className="font-mono">{meta.konkName}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">Date</dt>
+                <dt className="text-muted">Date</dt>
                 <dd className="font-mono text-xs">{meta.date}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">Stats</dt>
+                <dt className="text-muted">Stats</dt>
                 <dd className="font-mono text-xs">
                   {meta.stats
                     ? `filled=${meta.stats.filled} invalid=${meta.stats.invalid} errors=${meta.stats.errorCount}`
@@ -182,8 +187,8 @@ export function SlicesPage() {
 
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">Points</h2>
-          <label className="flex items-center gap-2 text-sm text-slate-600">
+          <h2 className="text-sm font-semibold text-foreground">Points</h2>
+          <label className="flex items-center gap-2 text-sm text-muted">
             <input
               type="checkbox"
               checked={onlyInvalid}
@@ -200,7 +205,7 @@ export function SlicesPage() {
           emptyMessage={onlyInvalid ? 'No invalid points' : 'No points'}
         >
           <TableShell>
-            <thead className="border-b border-slate-200 bg-slate-50">
+            <thead className="border-b border-surface-border bg-foreground/5">
               <tr>
                 <Th>Product</Th>
                 <Th>Stock</Th>
@@ -215,7 +220,7 @@ export function SlicesPage() {
                 return (
                   <tr
                     key={row.productId}
-                    className={`border-t border-slate-100 ${invalid ? 'bg-red-50/40' : ''}`}
+                    className={`border-t border-surface-border/60 ${invalid ? 'bg-red-50/40' : ''}`}
                   >
                     <Td className="font-mono text-xs">{row.productId}</Td>
                     <Td className="font-mono">{row.point.stock}</Td>
@@ -240,8 +245,8 @@ export function SlicesPage() {
         </QueryState>
       </section>
 
-      <section className="space-y-3 border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">Post-correction (putPoint)</h2>
+      <section className="space-y-3 bb-glass rounded-xl p-4">
+        <h2 className="text-sm font-semibold text-foreground">Post-correction (putPoint)</h2>
         <div className="grid gap-3 md:grid-cols-3">
           <Field label="productId">
             <TextInput value={editProductId} onChange={(e) => setEditProductId(e.target.value)} />

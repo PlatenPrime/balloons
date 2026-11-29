@@ -2,12 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { QueryState } from '../components/QueryState.js';
 import { ApplyFiltersButton, ReportRangeFilters } from '../components/ReportFilters.js';
-import { SeriesChart } from '../components/SeriesChart.js';
-import { Banner } from '../components/ui/Banner.js';
 import { buildSeriesQuery, readSalesSeries } from '../lib/reportSeries.js';
+import { PageHeader, QueryState, Banner, SeriesChart } from '@balloons/ui';
 import {
   parseReportRangeSearch,
   writeReportRangeSearch,
@@ -52,8 +49,8 @@ export function SalesPage() {
         <SeriesChart
           data={days}
           lines={[
-            { key: 'sales', color: '#0f172a', name: 'Sales pcs' },
-            { key: 'revenue', color: '#0369a1', name: 'Revenue' },
+            { key: 'sales', color: 'var(--chart-1)', name: 'Sales pcs' },
+            { key: 'revenue', color: 'var(--chart-2)', name: 'Revenue' },
           ]}
         />
       </QueryState>

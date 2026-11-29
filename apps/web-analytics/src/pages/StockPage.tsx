@@ -2,12 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
-import { PageHeader } from '../components/PageHeader.js';
-import { QueryState } from '../components/QueryState.js';
 import { ApplyFiltersButton, ReportRangeFilters } from '../components/ReportFilters.js';
-import { SeriesChart } from '../components/SeriesChart.js';
-import { Banner } from '../components/ui/Banner.js';
 import { buildSeriesQuery, readStockSeries } from '../lib/reportSeries.js';
+import { PageHeader, QueryState, Banner, SeriesChart } from '@balloons/ui';
 import {
   parseReportRangeSearch,
   writeReportRangeSearch,
@@ -45,7 +42,10 @@ export function StockPage() {
       {summary ? <Banner tone="info">stockLast: {summary.stockLast}</Banner> : null}
 
       <QueryState isLoading={query.isLoading} error={query.error} isEmpty={!days.length}>
-        <SeriesChart data={days} lines={[{ key: 'stock', color: '#0f172a', name: 'Stock' }]} />
+        <SeriesChart
+          data={days}
+          lines={[{ key: 'stock', color: 'var(--chart-1)', name: 'Stock' }]}
+        />
       </QueryState>
     </div>
   );
