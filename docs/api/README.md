@@ -26,7 +26,10 @@ Phase **5.0** — HTTP surface на memory/engine/reporting. Typed client: `@bal
 
 - **CORS:** `http://localhost:5173` (web-slices), `http://localhost:5174` (web-analytics); override via `WEB_SLICES_ORIGIN` / `WEB_ANALYTICS_ORIGIN`.
 - **Auth:** JWT HS256; in-memory users (`AUTH_USERNAME` / `AUTH_PASSWORD`).
-- **Persist:** сейчас in-memory + fixture `PageSource`. Phase 7+: analytics = RO live Mongo; slices = local Mongo; live writes только Phase 12 — см. [CUTOVER](../CUTOVER.md).
+- **Persist:** default `@balloons/memory` + fixture `PageSource`. Dual Mongo via env:
+  - `ANALYTICS_MONGO_URI` → RO stores for **reports / excel** (`deps.analytics`)
+  - `SLICES_MONGO_URI` → RW stores for **catalog / slices / jobs / materialize**
+  - Live writes banned on analytics adapters until Phase 12 — [CUTOVER](../CUTOVER.md), [mongo.md](../modules/mongo.md)
 - **Client:** `packages/web-api-client` — Zod DTO + `createWebApiClient`.
 
 ## Dev
@@ -35,4 +38,4 @@ Phase **5.0** — HTTP surface на memory/engine/reporting. Typed client: `@bal
 npm run dev:api
 ```
 
-Defaults: port `3000`, user `admin` / `admin`.
+Defaults: port `3000`, user `admin` / `admin`. Env template: `apps/api/.env.example`.

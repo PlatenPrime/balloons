@@ -36,9 +36,9 @@ function splitCsv(value: string | undefined): string[] | undefined {
 export function createReportsRouter(deps: AppDeps): Router {
   const router = Router();
   const stores = {
-    catalog: deps.catalog,
-    slices: deps.slices,
-    sales: deps.sales,
+    catalog: deps.analytics.catalog,
+    slices: deps.analytics.slices,
+    sales: deps.analytics.sales,
   };
 
   router.get(
@@ -150,8 +150,8 @@ export function createReportsRouter(deps: AppDeps): Router {
     asyncHandler(async (req, res) => {
       const query = reportManufacturersPieQuerySchema.parse(req.query);
       const result = await reportManufacturersPie({
-        catalog: deps.catalog,
-        sales: deps.sales,
+        catalog: stores.catalog,
+        sales: stores.sales,
         konk: query.konk,
         dateFrom: parseWireDate(query.dateFrom),
         dateTo: parseWireDate(query.dateTo),
@@ -166,8 +166,8 @@ export function createReportsRouter(deps: AppDeps): Router {
       const query = reportProdKonksPieQuerySchema.parse(req.query);
       const excludeKonks = splitCsv(query.excludeKonks);
       const result = await reportProdKonksPie({
-        catalog: deps.catalog,
-        sales: deps.sales,
+        catalog: stores.catalog,
+        sales: stores.sales,
         prod: query.prod,
         dateFrom: parseWireDate(query.dateFrom),
         dateTo: parseWireDate(query.dateTo),
@@ -186,8 +186,8 @@ export function createReportsRouter(deps: AppDeps): Router {
       const selectAll = query.selectAll === 'true' || query.selectAll === '1';
       const result = selectAll
         ? await reportSelectionSkusPie({
-            catalog: deps.catalog,
-            slices: deps.slices,
+            catalog: stores.catalog,
+            slices: stores.slices,
             dateFrom,
             dateTo,
             selectAll: true,
@@ -196,8 +196,8 @@ export function createReportsRouter(deps: AppDeps): Router {
             ...(query.prodName !== undefined ? { prodName: query.prodName } : {}),
           })
         : await reportSelectionSkusPie({
-            catalog: deps.catalog,
-            slices: deps.slices,
+            catalog: stores.catalog,
+            slices: stores.slices,
             dateFrom,
             dateTo,
             skuIds: splitCsv(query.skuIds) ?? [],

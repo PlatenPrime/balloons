@@ -8,13 +8,24 @@ import type { ExcelJobQueue } from '@balloons/reporting';
 import type { SliceJobQueue } from '@balloons/slice-engine';
 import type { AuthService } from './auth/authService.js';
 
-export type AppDeps = {
+export type AnalyticsStores = {
   catalog: CatalogStore;
   slices: SliceStore;
   sales: ManufacturerDaySalesStore;
+};
+
+export type AppDeps = {
+  /** Ops / slices-URI stores (jobs, catalog seed, materialize). */
+  catalog: CatalogStore;
+  slices: SliceStore;
+  sales: ManufacturerDaySalesStore;
+  /** Reporting / excel — analytics URI (RO) or shared memory refs. */
+  analytics: AnalyticsStores;
   pageSource: PageSource;
   sliceJobs: SliceJobQueue;
   excelJobs: ExcelJobQueue;
   auth: AuthService;
   corsOrigins: string[];
+  /** Close Mongo clients when dual persistence is active. */
+  close?: () => Promise<void>;
 };

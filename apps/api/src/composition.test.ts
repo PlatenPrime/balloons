@@ -13,6 +13,10 @@ describe('createAppDeps demo seed', () => {
 
   it('upserts three demo points and materializes sales for analytics', async () => {
     const deps = await createAppDeps({ useInProcessExcelBuild: true });
+    expect(deps.analytics.catalog).toBe(deps.catalog);
+    expect(deps.analytics.slices).toBe(deps.slices);
+    expect(deps.analytics.sales).toBe(deps.sales);
+
     const [sku] = await deps.catalog.listSkus();
     expect(sku).toBeDefined();
 
@@ -34,8 +38,8 @@ describe('createAppDeps demo seed', () => {
     });
 
     const stock = await reportKonkProdStockSeries({
-      catalog: deps.catalog,
-      slices: deps.slices,
+      catalog: deps.analytics.catalog,
+      slices: deps.analytics.slices,
       konk: sku!.konkName,
       prod: sku!.prodName,
       dateFrom: d0,
@@ -45,9 +49,9 @@ describe('createAppDeps demo seed', () => {
     expect(stock.days).toHaveLength(3);
 
     const sales = await reportKonkProdSalesSeries({
-      catalog: deps.catalog,
-      slices: deps.slices,
-      sales: deps.sales,
+      catalog: deps.analytics.catalog,
+      slices: deps.analytics.slices,
+      sales: deps.analytics.sales,
       konk: sku!.konkName,
       prod: sku!.prodName,
       dateFrom: d1,
@@ -61,5 +65,16 @@ describe('createAppDeps demo seed', () => {
     const deps = await createAppDeps({ seedWorld: false, useInProcessExcelBuild: true });
     expect(await deps.catalog.listSkus()).toEqual([]);
     expect(await deps.catalog.listKonks()).toEqual([]);
+  });
+
+  it('shares memory refs when mongo URIs are unset', async () => {
+    const deps = await createAppDeps({
+      seedWorld: false,
+      useInProcessExcelBuild: true,
+      analyticsMongoUri: undefined,
+      slicesMongoUri: undefined,
+    });
+    expect(deps.analytics.catalog).toBe(deps.catalog);
+    expect(deps.close).toBeUndefined();
   });
 });

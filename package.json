@@ -17,8 +17,8 @@
     "lint": "eslint .",
     "test": "vitest",
     "test:run": "vitest run",
-    "build": "npm run build -w @balloons/domain && npm run build -w @balloons/memory -w @balloons/browser && npm run build -w @balloons/slice-engine && npm run build -w @balloons/reporting && npm run build -w @balloons/web-api-client && npm run build -w @balloons/ui && npm run build -w @balloons/api --if-present && npm run build -w @balloons/web-slices --if-present && npm run build -w @balloons/web-analytics --if-present && npm run build -w @balloons/extension --if-present",
-    "typecheck": "npm run typecheck -w @balloons/domain -w @balloons/memory -w @balloons/browser -w @balloons/slice-engine -w @balloons/reporting -w @balloons/web-api-client -w @balloons/ui -w @balloons/api -w @balloons/web-slices -w @balloons/web-analytics -w @balloons/extension",
+    "build": "npm run build -w @balloons/domain && npm run build -w @balloons/memory -w @balloons/browser -w @balloons/mongo && npm run build -w @balloons/slice-engine && npm run build -w @balloons/reporting && npm run build -w @balloons/web-api-client && npm run build -w @balloons/ui && npm run build -w @balloons/api --if-present && npm run build -w @balloons/web-slices --if-present && npm run build -w @balloons/web-analytics --if-present && npm run build -w @balloons/extension --if-present",
+    "typecheck": "npm run typecheck -w @balloons/domain -w @balloons/memory -w @balloons/browser -w @balloons/mongo -w @balloons/slice-engine -w @balloons/reporting -w @balloons/web-api-client -w @balloons/ui -w @balloons/api -w @balloons/web-slices -w @balloons/web-analytics -w @balloons/extension",
     "ci": "npm run format:check && npm run lint && npm run build && npm run typecheck && npm run test:run",
     "dev": "concurrently -n api,slices,analytics -c cyan,magenta,green \"npm:dev:api\" \"npm:dev:web-slices\" \"npm:dev:web-analytics\"",
     "dev:api": "npm run dev -w @balloons/api",
@@ -41,6 +41,7 @@
     "vitest": "^4.0.8"
   },
   "allowScripts": {
-    "esbuild@0.28.2": true
+    "esbuild@0.28.2": true,
+    "mongodb-memory-server@11.4.0": true
   }
 }

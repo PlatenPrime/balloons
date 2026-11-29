@@ -476,17 +476,17 @@ Cart/AJAX konk may set `meta.responses` → companion JSON under the pack.
 
 **Сделать:**
 
-- [ ] `packages/mongo` — adapters к тем же портам
-- [ ] RO live: catalog read, slice points/day-meta read, `ManufacturerDaySalesStore` read, stock-bands read  
+- [x] `packages/mongo` — adapters к тем же портам
+- [x] RO live: catalog read, slice points/day-meta read, `ManufacturerDaySalesStore` read, stock-bands read  
       (`konks`, `skus`, `skugrs`, `sku_slice_months`, `sku_manufacturer_day_sales`, `sku_stock_bands`, `sku_slice_day_metas`)
-- [ ] Local RW: полный `SliceStore` (+ day-meta); optional local catalog seed для ops
-- [ ] Composition: `ANALYTICS_MONGO_URI` + `SLICES_MONGO_URI`; default memory
-- [ ] Reporting / analytics API → analytics URI; slice-engine → slices URI only
-- [ ] Запрет write-path в live (нет upsert/replaceDay/materialize на analytics client)
-- [ ] Tests: RO adapters + document fixtures на test Mongo; local adapters; engine на memory/local
-- [ ] Обновить `docs/modules/memory.md`, `docs/modules/mongo.md`, `docs/api/README.md`, `docs/CUTOVER.md`
+- [x] Local RW: полный `SliceStore` (+ day-meta); optional local catalog seed для ops
+- [x] Composition: `ANALYTICS_MONGO_URI` + `SLICES_MONGO_URI`; default memory
+- [x] Reporting / analytics API → analytics URI; slice-engine → slices URI only
+- [x] Запрет write-path в live (нет upsert/replaceDay/materialize на analytics client)
+- [x] Tests: RO adapters + document fixtures на test Mongo; local adapters; engine на memory/local
+- [x] Обновить `docs/modules/memory.md`, `docs/modules/mongo.md`, `docs/api/README.md`, `docs/CUTOVER.md`
 
-**DoD:** `web-analytics` показывает ряды с live (или согласованного dump URI); `web-slices` день/jobs на local; в live — нулевые writes от balloons.
+**DoD:** `web-analytics` показывает ряды с live (или согласованного dump URI); `web-slices` день/jobs на local; в live — нулевые writes от balloons. **Закрыто** (live/dump smoke — env `ANALYTICS_MONGO_URI` / `SLICES_MONGO_URI`).
 
 **Safe RO (live):** peer-konk collections выше. **Не** использовать `btrade_*` как baseline.
 

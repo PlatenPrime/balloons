@@ -1,0 +1,12 @@
+export const COLLECTIONS = {
+  konks: 'konks',
+  prods: 'prods',
+  skus: 'skus',
+  skugrs: 'skugrs',
+  skuSliceMonths: 'sku_slice_months',
+  skuSliceDayMetas: 'sku_slice_day_metas',
+  skuManufacturerDaySales: 'sku_manufacturer_day_sales',
+  skuStockBands: 'sku_stock_bands',
+} as const;
+
+export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];

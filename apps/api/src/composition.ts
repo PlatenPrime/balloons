@@ -7,6 +7,16 @@ import {
   createSeededWorld,
 } from '@balloons/memory';
 import {
+  connectMongo,
+  createMongoCatalogStore,
+  createMongoCatalogStoreRo,
+  createMongoManufacturerDaySalesStore,
+  createMongoManufacturerDaySalesStoreRo,
+  createMongoSliceStore,
+  createMongoSliceStoreRo,
+  type MongoHandles,
+} from '@balloons/mongo';
+import {
   createExcelJobQueue,
   createMaterializeOnSliceStockMutated,
   flushScheduledMaterialize,
@@ -29,10 +39,71 @@ export type CreateAppDepsOptions = {
   username?: string;
   password?: string;
   corsOrigins?: string[];
-  /** Use seeded sample world (tests / local sandbox). Default true. */
+  /** Use seeded sample world (tests / local sandbox). Default true when memory ops. */
   seedWorld?: boolean;
   useInProcessExcelBuild?: boolean;
+  analyticsMongoUri?: string | undefined;
+  slicesMongoUri?: string | undefined;
 };
+
+type StoreTrio = {
+  catalog: CatalogStore;
+  slices: SliceStore;
+  sales: ManufacturerDaySalesStore;
+};
+
+async function createOpsStores(params: {
+  slicesMongoUri: string | undefined;
+  onSliceStockMutated: ReturnType<typeof createMaterializeOnSliceStockMutated>;
+  seedWorld: boolean;
+}): Promise<{ stores: StoreTrio; handles: MongoHandles | null }> {
+  if (params.slicesMongoUri) {
+    const handles = await connectMongo(params.slicesMongoUri);
+    const catalog = createMongoCatalogStore(handles.db);
+    const sales = createMongoManufacturerDaySalesStore(handles.db);
+    const slices = createMongoSliceStore(handles.db, {
+      onSliceStockMutated: params.onSliceStockMutated,
+    });
+    return { stores: { catalog, slices, sales }, handles };
+  }
+
+  if (params.seedWorld) {
+    const world = await createSeededWorld({
+      sliceStoreOptions: { onSliceStockMutated: params.onSliceStockMutated },
+    });
+    return {
+      stores: { catalog: world.catalog, slices: world.slices, sales: world.sales },
+      handles: null,
+    };
+  }
+
+  return {
+    stores: {
+      catalog: createInMemoryCatalogStore(),
+      sales: createInMemoryManufacturerDaySalesStore(),
+      slices: createInMemorySliceStore({ onSliceStockMutated: params.onSliceStockMutated }),
+    },
+    handles: null,
+  };
+}
+
+async function createAnalyticsStores(params: {
+  analyticsMongoUri: string | undefined;
+  ops: StoreTrio;
+}): Promise<{ stores: StoreTrio; handles: MongoHandles | null }> {
+  if (params.analyticsMongoUri) {
+    const handles = await connectMongo(params.analyticsMongoUri);
+    return {
+      stores: {
+        catalog: createMongoCatalogStoreRo(handles.db),
+        slices: createMongoSliceStoreRo(handles.db),
+        sales: createMongoManufacturerDaySalesStoreRo(handles.db),
+      },
+      handles,
+    };
+  }
+  return { stores: params.ops, handles: null };
+}
 
 export async function createAppDeps(options: CreateAppDepsOptions = {}): Promise<AppDeps> {
   const fixturesRoot = options.fixturesRoot ?? defaultFixturesRoot;
@@ -44,6 +115,15 @@ export async function createAppDeps(options: CreateAppDepsOptions = {}): Promise
     process.env.WEB_ANALYTICS_ORIGIN ?? 'http://localhost:5174',
   ];
   const useInProcessExcelBuild = options.useInProcessExcelBuild ?? true;
+  const analyticsMongoUri = Object.hasOwn(options, 'analyticsMongoUri')
+    ? options.analyticsMongoUri
+    : process.env.ANALYTICS_MONGO_URI;
+  const slicesMongoUri = Object.hasOwn(options, 'slicesMongoUri')
+    ? options.slicesMongoUri
+    : process.env.SLICES_MONGO_URI;
+
+  // Seed demo world only for memory ops (not when slices URI is set).
+  const seedWorld = options.seedWorld !== false && !slicesMongoUri;
 
   const materializeDeps: MaterializeDeps = {
     catalog: undefined as unknown as CatalogStore,
@@ -52,53 +132,61 @@ export async function createAppDeps(options: CreateAppDepsOptions = {}): Promise
   };
   const onSliceStockMutated = createMaterializeOnSliceStockMutated(materializeDeps);
 
-  if (options.seedWorld !== false) {
-    const world = await createSeededWorld({
-      sliceStoreOptions: { onSliceStockMutated },
-    });
-    materializeDeps.catalog = world.catalog;
-    materializeDeps.slices = world.slices;
-    materializeDeps.sales = world.sales;
+  const ops = await createOpsStores({
+    slicesMongoUri,
+    onSliceStockMutated,
+    seedWorld,
+  });
+  materializeDeps.catalog = ops.stores.catalog;
+  materializeDeps.slices = ops.stores.slices;
+  materializeDeps.sales = ops.stores.sales;
 
-    // Demo points after deps are wired so materialize sees real stores (analytics DoD).
-    const demoDays = [
-      { date: new Date('2026-07-14T00:00:00.000Z'), stock: 100, price: 10 },
-      { date: new Date('2026-07-15T00:00:00.000Z'), stock: 70, price: 10 },
-      { date: new Date('2026-07-16T00:00:00.000Z'), stock: 50, price: 10 },
-    ];
-    for (const p of demoDays) {
-      await world.slices.upsertPoint({
-        konkName: world.konk.name,
-        productId: world.sku.productId,
-        date: p.date,
-        point: { stock: p.stock, price: p.price },
-      });
+  if (seedWorld && !slicesMongoUri) {
+    const skus = await ops.stores.catalog.listSkus();
+    const sku = skus[0];
+    if (sku) {
+      const demoDays = [
+        { date: new Date('2026-07-14T00:00:00.000Z'), stock: 100, price: 10 },
+        { date: new Date('2026-07-15T00:00:00.000Z'), stock: 70, price: 10 },
+        { date: new Date('2026-07-16T00:00:00.000Z'), stock: 50, price: 10 },
+      ];
+      for (const p of demoDays) {
+        await ops.stores.slices.upsertPoint({
+          konkName: sku.konkName,
+          productId: sku.productId,
+          date: p.date,
+          point: { stock: p.stock, price: p.price },
+        });
+      }
+      await flushScheduledMaterialize();
     }
-    await flushScheduledMaterialize();
-  } else {
-    materializeDeps.catalog = createInMemoryCatalogStore();
-    materializeDeps.sales = createInMemoryManufacturerDaySalesStore();
-    materializeDeps.slices = createInMemorySliceStore({ onSliceStockMutated });
   }
 
-  const { catalog, slices, sales } = materializeDeps;
+  const analytics = await createAnalyticsStores({
+    analyticsMongoUri,
+    ops: ops.stores,
+  });
+
   const pageSource = createFixturePageSource({ fixturesRoot });
   const sliceJobs = createSliceJobQueue({
-    catalog,
-    slices,
+    catalog: ops.stores.catalog,
+    slices: ops.stores.slices,
     pageSource,
     delay: noOpDelay,
   });
   const excelJobs = createExcelJobQueue({
-    catalog,
-    slices,
+    catalog: analytics.stores.catalog,
+    slices: analytics.stores.slices,
     ...(useInProcessExcelBuild ? { useInProcessBuild: true } : {}),
   });
 
+  const closers = [ops.handles, analytics.handles].filter((h): h is MongoHandles => h !== null);
+
   return {
-    catalog,
-    slices,
-    sales,
+    catalog: ops.stores.catalog,
+    slices: ops.stores.slices,
+    sales: ops.stores.sales,
+    analytics: analytics.stores,
     pageSource,
     sliceJobs,
     excelJobs,
@@ -107,5 +195,12 @@ export async function createAppDeps(options: CreateAppDepsOptions = {}): Promise
       jwtSecret,
     }),
     corsOrigins,
+    ...(closers.length > 0
+      ? {
+          close: async () => {
+            await Promise.all(closers.map((h) => h.close()));
+          },
+        }
+      : {}),
   };
 }

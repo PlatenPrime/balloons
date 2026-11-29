@@ -79,7 +79,9 @@ Local sandbox may write freely to its own DB; that data is **not** prod truth un
 | `ManufacturerDaySalesStore` | `list*` only             | local `replaceDay` ok    | yes            |
 | Stock bands                 | read                     | local CRUD               | yes            |
 
-Engine unchanged: swap adapters in composition only.
+Implemented in `@balloons/mongo` (`createMongo*Ro` / `createMongo*`). Analytics writes throw `AnalyticsWriteBannedError`. Api composition: `deps.analytics` vs ops `deps.catalog|slices|sales` — see [`docs/modules/mongo.md`](./modules/mongo.md).
+
+Engine unchanged: swap adapters in composition only. Also RO-read `prods` (required by `CatalogStore`).
 
 ---
 

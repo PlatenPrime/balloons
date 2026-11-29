@@ -15,6 +15,7 @@
     "@balloons/browser": "*",
     "@balloons/domain": "*",
     "@balloons/memory": "*",
+    "@balloons/mongo": "*",
     "@balloons/reporting": "*",
     "@balloons/slice-engine": "*",
     "@balloons/web-api-client": "*",
