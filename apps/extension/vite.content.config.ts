@@ -11,16 +11,12 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: false,
     sourcemap: true,
+    // IIFE lib build already uses codeSplitting: false (single file); no inlineDynamicImports.
     lib: {
       entry: path.join(root, 'src/content/web-slices-bridge.ts'),
       name: 'BalloonsWebSlicesBridge',
       formats: ['iife'],
       fileName: () => 'content.js',
-    },
-    rollupOptions: {
-      output: {
-        inlineDynamicImports: true,
-      },
     },
   },
 });

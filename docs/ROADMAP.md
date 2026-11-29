@@ -3,6 +3,8 @@
 Статус прогресса ведётся чекбоксами в этом файле.  
 Разработка фаз — в воркспейсе `balloons`, отдельными сессиями.
 
+Источники поведения (не копипаст): `btw-wh-server` (домен/коллекции) и CI-часть `btw-wh/web` (UX). Склад / grabo / btrade / sharik baseline в balloons **не входят**.
+
 ---
 
 ## 0. Назначение продукта
@@ -15,25 +17,34 @@
 
 Склад остаётся в `btw-wh-server` и **не входит** в balloons.
 
-Долгосрочно оба продукта могут смотреть в одну Mongo; **до cutover balloons работает как песочница** без прод-деплоя и без прод-БД.
+### Dual persistence (после Phase 5)
 
-**Cutover gate:** переключение writer/прод с `btw-wh-server` на balloons **запрещено**, пока локально не закрыт DoD Phase 5 — один API + `web-slices` + `web-analytics` + extension.
+| Поток          | База                                       | Режим                                      |
+| -------------- | ------------------------------------------ | ------------------------------------------ |
+| **Analytics**  | Live Mongo (Atlas)                         | **Read-only**; в тестах — test Mongo URI   |
+| **Slices ops** | Local Mongo (`LOCAL_MONGODB_URI` / Docker) | Read/write sandbox                         |
+| **Cutover**    | Shared live + writer flag                  | Только Phase 12; до этого WH = sole writer |
+
+Пока `btw-wh-server` проводит срезы, balloons **не пишет** в live-коллекции months / day-meta / manufacturer rollup / live catalog. Детали — [`docs/CUTOVER.md`](./CUTOVER.md).
+
+**Writer cutover gate:** переключение writer/прод с `btw-wh-server` на balloons — **Phase 12**, только после DoD фаз 6–11 и явного Go. Phase 5 (трёхсоставной MVP) уже закрыт и был precondition для старта Phase 6+.
 
 ---
 
 ## 1. Нерушимые правила
 
-| Правило                   | Смысл                                                                                                                                                                                                                                      |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| wh-isolation              | Пока не объявлен cutover, `btw-wh-server` не правим «под balloons». Прод-срезы только там.                                                                                                                                                 |
-| no-prod-deploy            | balloons не деплоим в прод на ранних фазах.                                                                                                                                                                                                |
-| no-mongo-collections      | На фазах 0–5 **не работаем с Mongo-коллекциями**. Persist = in-memory моки форм моделей.                                                                                                                                                   |
-| fixtures-first            | Packs схематично моделируют разметку страниц; на них пишем/тестируем парсеры. Реальный HTML товара — из характеристик каталога / ingest. Живой HTML вручную — только чтобы обновить packs при поломке парсинга. CI — только disk fixtures. |
-| one-api-two-fronts        | Один Node API-процесс (срезы+отчёты); два фронта: `web-slices`, `web-analytics`.                                                                                                                                                           |
-| three-part-before-cutover | Phase 7 (cutover) стартует только после DoD Phase 5: api + оба web + extension.                                                                                                                                                            |
-| ci-bar                    | `format:check` + `lint` + `build` + `typecheck` + `test:run` на каждый PR; покрытие логики тестами.                                                                                                                                        |
-| docs-with-code            | Модуль/API/frontend → сразу `docs/modules` / `docs/api` / `docs/frontend`.                                                                                                                                                                 |
-| no-real-telegram-in-tests | Уведомления только моки.                                                                                                                                                                                                                   |
+| Правило                    | Смысл                                                                                                                                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| wh-isolation               | Пока не объявлен cutover (Phase 12), `btw-wh-server` не правим «под balloons». Прод-срезы и materialize только там.                                                                                                                        |
+| no-prod-deploy             | balloons не деплоим в прод до явного решения (не раньше готовности Phase 11–12).                                                                                                                                                           |
+| dual-mongo                 | Фазы 0–5: только memory. С Phase 7: analytics = **RO live** Mongo; slices = **local** Mongo. Write в live months/rollup/catalog **запрещён** до Phase 12.                                                                                  |
+| fixtures-first             | Packs схематично моделируют разметку страниц; на них пишем/тестируем парсеры. Реальный HTML товара — из характеристик каталога / ingest. Живой HTML вручную — только чтобы обновить packs при поломке парсинга. CI — только disk fixtures. |
+| one-api-two-fronts         | Один Node API-процесс (срезы+отчёты); два фронта: `web-slices`, `web-analytics`.                                                                                                                                                           |
+| design-system-before-depth | Глубокий UX (Phase 8–9) опирается на shared `packages/ui` (Phase 6), чтобы не переписывать примитивы дважды.                                                                                                                               |
+| peer-konk-only             | Comparison = konk↔konk / selected competitor SKUs. Никогда sharik / btrade / warehouse / `btradeAnalog` как baseline.                                                                                                                      |
+| ci-bar                     | `format:check` + `lint` + `build` + `typecheck` + `test:run` на каждый PR; покрытие логики тестами.                                                                                                                                        |
+| docs-with-code             | Модуль/API/frontend → сразу `docs/modules` / `docs/api` / `docs/frontend`.                                                                                                                                                                 |
+| no-real-telegram-in-tests  | Уведомления только моки.                                                                                                                                                                                                                   |
 
 ---
 
@@ -50,7 +61,9 @@ balloons/
     extension/           # Chrome MV3 client-ingest
   packages/
     domain/              # типы, порты, sliceDate, -1, pack-flip detect, scrape profiles
-    memory/              # InMemory* store + factories
+    memory/              # InMemory* store + factories (unit tests / default CI)
+    mongo/               # Phase 7+: Mongo adapters (RO live + local RW)
+    ui/                  # Phase 6+: HeroUI + tokens + shells (оба фронта)
     browser/             # HTML parsers + StockFetcher registry
     slice-engine/        # run/compensation/corrections/client-ingest
     reporting/           # rollup + aggregates + excel builders
@@ -64,6 +77,7 @@ balloons/
         ...
   docs/
     ROADMAP.md
+    CUTOVER.md
     modules/
     api/
     frontend/
@@ -75,15 +89,30 @@ balloons/
 
 ```text
 PageSource.getSkuPageHtml(konk, url) / getSkugrPageHtml(konk, url) -> html
-CatalogStore  — Konk / Prod / Sku / Skugr (read + минимальный seed API для тестов)
+CatalogStore  — Konk / Prod / Sku / Skugr (read + seed/CRUD)
 SliceStore    — точки stock/price по (konk, productId, date) + day-meta
+ManufacturerDaySalesStore — replaceDay / list ranges (rollup)
 onSliceStockMutated({ konk, day, ... }) — хук после записи точек
 ```
 
-Ранние адаптеры: `FixturePageSource`, `InMemoryCatalogStore`, `InMemorySliceStore`, in-process rollup handler.  
-Позже: `Mongo*` — без смены engine.
+Адаптеры:
 
-### 2.3 Изоляция нагрузки в одном процессе
+- Ранние: `FixturePageSource`, `InMemory*`, in-process rollup handler.
+- Phase 7+: `Mongo*` **без смены engine** — composition выбирает RO live vs local RW vs memory по env.
+
+### 2.3 Dual DB wiring (цель Phase 7)
+
+```text
+ANALYTICS_MONGO_URI  → RO Catalog / Slice read / ManufacturerDaySales read / stock-bands read
+SLICES_MONGO_URI     → local RW SliceStore (+ optional local catalog seed)
+(default / tests)    → @balloons/memory
+```
+
+Reporting и `web-analytics` читают analytics URI.  
+`slice-engine` / `web-slices` пишут только в slices URI.  
+Materialize после мутаций — **только** на local path; никогда против live RO.
+
+### 2.4 Изоляция нагрузки в одном процессе
 
 | Работа                                           | Где                                            |
 | ------------------------------------------------ | ---------------------------------------------- |
@@ -94,33 +123,32 @@ onSliceStockMutated({ konk, day, ... }) — хук после записи то�
 
 Две очереди не блокируют друг друга на уровне планирования.
 
-### 2.4 Улучшения относительно wh-server
+### 2.5 Улучшения относительно wh-server
 
 - Stock dispatch в `browser`, не в каталоге SKU.
 - Client-ingest **для всех konk** с первого дизайна API.
 - Один модуль `sliceDate` с явными функциями под cron / compensation / client-open.
 - Rollup через порт мутаций, не прямой import «отчётного» HTTP-модуля.
 - Новый konk = config + parser + fixture pack (без копипасты runner).
-- Два отдельных Vite-фронта вместо одного SPA со складом; общий только тонкий `web-api-client`.
+- Два отдельных Vite-фронта вместо одного SPA со складом; общий `web-api-client` + с Phase 6 общий `packages/ui`.
+- Dual persistence: аналитика на live RO сразу; ops-срезы в sandbox до writer cutover.
 
-Ориентир поведения (не копипаст структуры): домены sku-slices / slices / browser / slice-compensation / sku-stock-bands / sku-reporting / excel-jobs / apitasks в wh; CI-экраны `btw-wh/web` → пересборка в `web-slices` / `web-analytics`.
+Ориентир поведения: домены sku-slices / slices / browser / slice-compensation / sku-stock-bands / sku-reporting / excel-jobs / apitasks в wh; CI-экраны `btw-wh/web` → пересборка в `web-slices` / `web-analytics`.
 
-### 2.5 Frontend surface
+### 2.6 Frontend surface
 
-Инвентарь экранов до cutover = CI-паритет с `btw-wh` **без** склада / grabo / btrade / sharik. Comparison = **peer konk only** (konk↔konk / selected SKUs), never vs btrade/sharik. Детали маршрутов — в `docs/frontend/*`.
+Инвентарь экранов = CI-паритет с `btw-wh` **без** склада / grabo / btrade / sharik. Comparison = **peer konk only**. Детали маршрутов — `docs/frontend/*`.
 
 #### `apps/web-slices` (ops)
 
-| Область                         | Назначение                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------------ |
-| Auth                            | Login; JWT; in-memory users на Phase 5                                         |
-| Catalog                         | Konks / skugrs / competitor-skus (+ detail); CRUD здесь, не в analytics        |
-| Day slices                      | Статус дня, invalid points, запуск/poll `sliceJobs`                            |
-| Corrections                     | Compensation, post-corrections (через `sliceJobs`, без отдельного wh ApiTasks) |
-| Pack-flips / band-spike / bands | Discover → preview/apply; stock-bands CRUD + batch-correct                     |
-| Client-ingest                   | Panel на konk (generic); bridge с extension                                    |
-
-Исключить из MVP и навсегда: warehouse, btrade/sharik baseline, grabo. `yumi` deprecated — не портировать.
+| Область                         | Назначение                                                      |
+| ------------------------------- | --------------------------------------------------------------- |
+| Auth                            | Login; JWT; later roles (Phase 11)                              |
+| Catalog                         | Konks / prods / skugrs / competitor-skus (+ detail); CRUD здесь |
+| Day slices                      | Статус дня, invalid points, запуск/poll `sliceJobs`             |
+| Corrections                     | Compensation, post-corrections (через `sliceJobs`)              |
+| Pack-flips / band-spike / bands | Discover → preview/apply; stock-bands CRUD + batch-correct      |
+| Client-ingest                   | Panel на konk (generic); bridge с extension                     |
 
 #### `apps/web-analytics` (reports)
 
@@ -129,14 +157,25 @@ onSliceStockMutated({ konk, day, ... }) — хук после записи то�
 | Sales / stock   | Time series по konk+prod[+skugr]                             |
 | Statistics      | Manufacturer pie/stats + drill prod/skugr                    |
 | Comparison      | Across konks для prod; selected SKUs                         |
-| Excel           | Order / list / download только CI kinds                      |
+| Excel           | Kind-specific forms + job center; только CI kinds            |
 | Catalog filters | Read-only справочники через API (CRUD остаётся в web-slices) |
 
 #### `apps/extension`
 
 Chrome MV3: capture HTML → balloons API (generic konk), JWT/bridge из web-slices.
 
-**Паттерн UI (ориентир, не догма):** Fetcher → Container → View; URL-driven filters; async jobs с poll/toast. UI-примитивы (Tailwind + Radix/shadcn-подобные) живут **внутри каждого app**; общего UI-kit на старте нет.
+**UI (цель с Phase 6):** shared HeroUI + tokens в `packages/ui`; URL-driven filters; async jobs с poll/toast; primary CTA на странице, secondary в меню (не header-action overflow как в wh).
+
+### 2.7 Performance principles
+
+- Analytics: secondary read preference / отдельный RO Mongo user, где доступно.
+- Pies и sales **без** `skugrIds` — из `sku_manufacturer_day_sales` (rollup), не полный months scan.
+- URL-state; `hasRun` / explicit submit — только для дорогих discover (pack-flips, band-spike, selection comparison).
+- Charts: fetch когда фильтры валидны; route-level skeletons; TanStack Query `staleTime` по kind.
+- Единые Excel form atoms (не параллельные wizard + dialogs как в wh).
+- Virtualized tables на больших discover / invalid списках.
+- Short TTL / cache headers на стабильный catalog; coalesced materialize **только local**.
+- Cross-app deep links: ops day ↔ analytics filters.
 
 ---
 
@@ -190,9 +229,10 @@ Cart/AJAX konk may set `meta.responses` → companion JSON under the pack.
 ## 4. Стек и CI
 
 **API / packages:** Node `>=26`, TypeScript strict, Express 5, Zod, Vitest, Prettier, ESLint.  
-**Front:** Vite + React + TS + TanStack Query + React Router + Zod + react-hook-form; Tailwind + Radix/shadcn-подобные примитивы per-app.  
-**Shared front:** `packages/web-api-client` — typed fetch + Zod DTO для обоих фронтов (и extension при необходимости).  
-**Scripts (root):** `ci` = `format:check && lint && build && typecheck && test:run` (`typecheck` после `build`, чтобы `@balloons/*` резолвились из `dist`); `typecheck` = editor `tsconfig.json` (src+tests); `build` = `tsconfig.build.json` (emit, без тестов); `dev:api`, `dev:web-slices`, `dev:web-analytics`.  
+**Front:** Vite + React + TS + TanStack Query + React Router + Zod + react-hook-form; Tailwind; с Phase 6 — **HeroUI** через `packages/ui`.  
+**Shared front:** `packages/web-api-client` — typed fetch + Zod DTO; `packages/ui` — design system.  
+**Persist (Phase 7+):** `mongodb` driver / adapters в `packages/mongo`; unit engine — memory.  
+**Scripts (root):** `ci` = `format:check && lint && build && typecheck && test:run` (`typecheck` после `build`); `dev:api`, `dev:web-slices`, `dev:web-analytics`.  
 **CI:** GitHub Actions, Node 26, `npm ci` → `npm run ci`.  
 **Rules:** `.cursor/rules` — модульность, docs, dto, tests, telegram mocks.
 
@@ -200,8 +240,7 @@ Cart/AJAX konk may set `meta.responses` → companion JSON under the pack.
 
 ## 5. Фазы разработки
 
-Не прыгать через фазу; у каждой фазы есть **DoD**; чекбоксы обновлять здесь при завершении.  
-Подфазы Phase 5 (5.0 → 5.4) тоже строго по порядку.
+Не прыгать через фазу; у каждой фазы есть **DoD**; чекбоксы обновлять здесь при завершении.
 
 ### Phase 0 — Scaffold репозитория
 
@@ -407,59 +446,191 @@ Cart/AJAX konk may set `meta.responses` → companion JSON under the pack.
 
 **DoD:** capture → pending/ingest через api; UI pending в web-slices обновляется.
 
-**DoD Phase 5 (итог):** локально подняты api + оба web; прогон среза и базовый отчёт видны в UI; extension закрывает ingest-контур. Только после этого допустим старт Phase 7.
+**DoD Phase 5 (итог):** локально подняты api + оба web; прогон среза и базовый отчёт видны в UI; extension закрывает ingest-контур. **Закрыто** — старт Phase 6+.
 
 ---
 
-### Phase 7 — Persistence + cutover (отдельный этап)
+### Phase 6 — Design system + app shells
 
-**Precondition:** DoD Phase 5 закрыт (api + `web-slices` + `web-analytics` + extension). Без трёхсоставного локального MVP cutover не начинать.
+**Precondition:** DoD Phase 5.
 
-Детализация в `docs/CUTOVER.md`, когда дойдём:
+**Цель:** один визуальный язык для обоих фронтов; убрать дублирующие примитивы; заложить бренд balloons (не клон фиолетового wh).
 
-- [ ] Mongo adapters к тем же портам
-- [ ] shared DB vs staging DB
-- [ ] Cutover writer flag; один writer months
-- [ ] `docs/CUTOVER.md`
+**Сделать:**
+
+- [ ] `packages/ui` — HeroUI + Tailwind tokens + typography
+- [ ] Layout primitives: `AppShell`, sidebar, page header, table shell, filter bar, banners, dialogs
+- [ ] Chart wrappers (общие для analytics; опционально ops detail charts)
+- [ ] Миграция `web-slices` и `web-analytics` на `@balloons/ui` (роуты без смены контрактов)
+- [ ] `docs/frontend/design-system.md`
+
+**DoD:** оба app выглядят как один продукт; локальные `Button`/`Field`/shell-дубли удалены или thin wrappers над `packages/ui`.
+
+---
+
+### Phase 7 — Dual persistence
+
+**Precondition:** DoD Phase 5 (Phase 6 может идти параллельно по UI, но composition Mongo — эта фаза). Детали — [`docs/CUTOVER.md`](./CUTOVER.md).
+
+**Цель:** analytics читает **живую** Mongo RO; slices ops пишут в **локальную** Mongo; memory остаётся для unit/CI по умолчанию.
+
+**Сделать:**
+
+- [ ] `packages/mongo` — adapters к тем же портам
+- [ ] RO live: catalog read, slice points/day-meta read, `ManufacturerDaySalesStore` read, stock-bands read  
+      (`konks`, `skus`, `skugrs`, `sku_slice_months`, `sku_manufacturer_day_sales`, `sku_stock_bands`, `sku_slice_day_metas`)
+- [ ] Local RW: полный `SliceStore` (+ day-meta); optional local catalog seed для ops
+- [ ] Composition: `ANALYTICS_MONGO_URI` + `SLICES_MONGO_URI`; default memory
+- [ ] Reporting / analytics API → analytics URI; slice-engine → slices URI only
+- [ ] Запрет write-path в live (нет upsert/replaceDay/materialize на analytics client)
+- [ ] Tests: RO adapters + document fixtures на test Mongo; local adapters; engine на memory/local
+- [ ] Обновить `docs/modules/memory.md`, `docs/modules/mongo.md`, `docs/api/README.md`, `docs/CUTOVER.md`
+
+**DoD:** `web-analytics` показывает ряды с live (или согласованного dump URI); `web-slices` день/jobs на local; в live — нулевые writes от balloons.
+
+**Safe RO (live):** peer-konk collections выше. **Не** использовать `btrade_*` как baseline.
+
+---
+
+### Phase 8 — Analytics product UX (live data)
+
+**Precondition:** Phase 6 (shell) + Phase 7 (live RO reads) желательны; минимум — Phase 7 для реальных данных.
+
+**Цель:** современный удобный analytics UX = паритет сценариев wh `/sku/sales|stock-comparison|statistics*|comparison*|excel`, сразу оптимальнее wh.
+
+**Сделать:**
+
+- [ ] Date toolbars, entity selects (konk/prod/skugr), summary metrics
+- [ ] Sales + stock charts; pie + table; statistics drill → prod → skugr
+- [ ] Comparison: tabs + session query restore; multi-SKU select (не CSV)
+- [ ] Excel: kind-specific forms (не raw JSON textarea) + job list/poll/cancel/download
+- [ ] Optional drill pages для `sku-by-date` / `sku-range` где нужно
+- [ ] Prefetch drill-down; Query `staleTime` по kind; product empty/error/skeleton
+- [ ] Обновить `docs/frontend/web-analytics.md`
+
+**DoD:** оператор на live данных проходит sales → statistics drill → comparison → excel без debug-UI; btrade/grabo отсутствуют.
+
+---
+
+### Phase 9 — Slices ops product UX (local DB)
+
+**Precondition:** Phase 6 + Phase 7 local RW.
+
+**Цель:** ops как продукт, не debug panel; паритет wh `/sku/konks|skugrs|competitor-skus|sku-slices|pack-flips|band-spike|stock-bands` + ingest.
+
+**Сделать:**
+
+- [ ] Полноценный catalog CRUD (не только seed); Prods UI; SKU/skugr detail
+- [ ] Day monitor; invalid table; jobs; compensation / post-corrections
+- [ ] `hasRun` для дорогих discover; range caps (93d discover / 31d post-correct / 366d patch)
+- [ ] Pack-flips / band-spike / stock-bands UX; primary CTA на странице
+- [ ] Client-ingest + extension polish; deep-link slices → corrections
+- [ ] Обновить `docs/frontend/web-slices.md`, `docs/frontend/extension.md`
+
+**DoD:** полный ops-день на local Mongo выглядит и ощущается как продукт.
+
+---
+
+### Phase 10 — Performance & convenience
+
+**Precondition:** Phase 7 + осмысленный UX Phase 8/9.
+
+**Цель:** быстрый сервис на live reads и больших таблицах.
+
+**Сделать:**
+
+- [ ] Индексы/запросы months + rollup как в wh; rollup-first для sales без `skugrIds`
+- [ ] Catalog/report short TTL cache или cache headers
+- [ ] Virtualized tables (invalid / discover / large catalogs)
+- [ ] Cross-app deep links (ops day ↔ analytics filters)
+- [ ] Измерить и зафиксировать p95 на ключевых report routes (`docs/modules` или CUTOVER)
+- [ ] Secondary read preference / RO user где применимо
+
+**DoD:** зафиксированные p95; большие таблицы не фризят UI; materialize только local.
+
+---
+
+### Phase 11 — Platform hardening
+
+**Precondition:** Phase 8–9 (продуктовый UX).
+
+**Цель:** роли, уведомления, масштабирование jobs, каналы заполнения.
+
+**Сделать:**
+
+- [ ] Roles: admin / editor / viewer (sidebar + API gating)
+- [ ] TG notifications: порт + mock в тестах → optional live
+- [ ] Multi-instance job lease
+- [ ] Rotation buckets per konk
+- [ ] Skugr fill client channel (extension)
+
+**DoD:** роли работают в обоих UI; platform-чеклист выше закрыт или явно перенесён с причиной.
+
+---
+
+### Phase 12 — Cutover writer
+
+**Precondition:** DoD Phase 5–11; явный Go; runbook в [`docs/CUTOVER.md`](./CUTOVER.md).
+
+**Цель:** balloons — единственный writer `sku_slice_months` + materialize; WH slice cron off.
+
+**Сделать:**
+
+- [ ] Cutover writer flag; один writer months / rollup
+- [ ] Switch `SLICES_MONGO_URI` → shared live (или migrate local → shared)
+- [ ] Снять write-ban в composition; RO analytics может совпасть с writer URI
+- [ ] Согласованное отключение wh sku-slices cron / compensation writers
+- [ ] Rollback plan в CUTOVER.md проверен
+- [ ] wh-isolation: правки wh только по runbook cutover
+
+**DoD:** один writer months; runbook выполнен; прод-срезы идут из balloons.
 
 ---
 
 ## 6. Карта функционала wh → balloons
 
-| Область wh                           | Фаза balloons                  |
-| ------------------------------------ | ------------------------------ |
-| slices config/utils                  | 1–3                            |
-| browser parsers / stock              | 2–3                            |
-| sku-slices cron/run/day-meta/months  | 3 (memory) + 5.0/5.2 (HTTP/UI) |
-| slice-compensation                   | 3 + 5.2                        |
-| sku-stock-bands + band-spike         | 3 + 5.2                        |
-| client air ingest → generic          | 3 + 5.0/5.2/5.4                |
-| apitasks slice kinds                 | 3 + 5.0/5.2 (`sliceJobs`)      |
-| sku-reporting rollup                 | 4 + 4.1 (test gap)             |
-| sku-sales/chart reports              | 4 + 4.1 + 5.0/5.3              |
-| excel-jobs (sku kinds only)          | 4 + 4.1 + 5.0/5.3              |
-| btrade-slices / sharik product_rests | **rejected** — peer konk only  |
-| skugrs fill / grabo sync             | backlog                        |
-| warehouse excel/apitasks             | **никогда** в balloons         |
+| Область wh                           | Фаза balloons                                  |
+| ------------------------------------ | ---------------------------------------------- |
+| slices config/utils                  | 1–3                                            |
+| browser parsers / stock              | 2–3                                            |
+| sku-slices cron/run/day-meta/months  | 3 + 5.0/5.2 (UI) + 7 local + **12** writer     |
+| slice-compensation                   | 3 + 5.2 + 9                                    |
+| sku-stock-bands + band-spike         | 3 + 5.2 + 9                                    |
+| client air ingest → generic          | 3 + 5.0/5.2/5.4 + 9                            |
+| apitasks slice kinds                 | 3 + 5.0/5.2 (`sliceJobs`) + 11 lease           |
+| sku-reporting rollup                 | 4 + 4.1; live RO read Phase 7; writer Phase 12 |
+| sku-sales/chart reports              | 4 + 4.1 + 5.0/5.3 + **7 RO** + **8** UX        |
+| excel-jobs (sku kinds only)          | 4 + 4.1 + 5.0/5.3 + **8** forms                |
+| CI design system / shells            | **6**                                          |
+| Performance / virtualization         | **10**                                         |
+| Roles / TG / skugr-fill              | **11**                                         |
+| btrade-slices / sharik product_rests | **rejected** — peer konk only                  |
+| skugrs fill / grabo sync             | Phase 11 (fill) / grabo **never**              |
+| warehouse excel/apitasks             | **никогда** в balloons                         |
 
 ---
 
-## 7. Backlog (после MVP фаз 0–5)
+## 7. Backlog (вне фаз 6–12)
 
-- [ ] Rotation buckets per konk
-- [ ] TG notifications (мок → optional live)
-- [ ] Skugr fill client channel
-- [ ] Multi-instance job lease
+Идеи без слота в текущих фазах — сюда; platform items из старого backlog переехали в Phase 11.
+
+- [ ] Excel `includeImages` embedding (API принимает флаг; embedding TBD)
+- [ ] Chrome Web Store packaging / fixed extension id
+- [ ] Live `PageSource` (не fixture) для ops scrape — отдельное решение vs WH ownership
+- [ ] Auth SSO / refresh tokens beyond JWT demo user
 
 ---
 
 ## 8. Порядок движения
 
-1. Этот ROADMAP лежит в `docs/ROADMAP.md`.
-2. Отдельной сессией в воркспейсе balloons: **только Phase 0**.
-3. Phase 1.
-4. HTML packs → Phase 2 по konk.
-5. Phase 3 → 4 → **4.1** → **5.0 → 5.1 → 5.2 → 5.3 → 5.4**.
-6. Phase 7 — **только** после DoD Phase 5 (трёхсоставной MVP); отдельное решение + `docs/CUTOVER.md`.
+1. Этот ROADMAP — `docs/ROADMAP.md`; cutover — `docs/CUTOVER.md`.
+2. Phases **0 → 5.4** — **done** (трёхсоставной MVP на memory).
+3. **Phase 6** — design system (`packages/ui` / HeroUI).
+4. **Phase 7** — dual persistence (analytics RO live + slices local); не писать в live.
+5. **Phase 8** — analytics product UX на live.
+6. **Phase 9** — slices ops product UX на local.
+7. **Phase 10** — performance & convenience.
+8. **Phase 11** — platform (roles, TG, lease, fill).
+9. **Phase 12** — writer cutover — **только** после явного Go + runbook.
 
-Чекбоксы здесь — статус прогресса. Новые идеи → Backlog или правка фазы **до** старта работ по ней.
+Чекбоксы здесь — статус прогресса. Новые идеи → Backlog или правка фазы **до** старта работ по ней. Не прыгать через фазу без DoD предыдущей (Phase 6∥7 UI/persist допустимы параллельно по договорённости сессии, но writer cutover — строго последний).

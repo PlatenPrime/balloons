@@ -6,9 +6,9 @@ alwaysApply: true
 # Project
 
 - `balloons` is competitive intelligence (slices + reporting), not the warehouse.
-- Warehouse stays in `btw-wh-server`. Do not change wh “for balloons” until cutover is declared.
-- Early phases: no prod deploy, no Mongo collections. Persist via in-memory mocks / fixtures.
-- Monorepo: `apps/*` (api, later fronts/extension), `packages/*` (domain, memory, browser, …), `fixtures/pages/<konk>/`.
-- One API process; two fronts later (`web-slices`, `web-analytics`).
+- Warehouse stays in `btw-wh-server`. Do not change wh “for balloons” until cutover is declared (Phase 12).
+- Persistence: Phases 0–5 = in-memory / fixtures only. From Phase 7: **analytics = read-only live Mongo**; **slices ops = local Mongo** sandbox. **No writes** to live months / day-meta / manufacturer rollup / live catalog until Phase 12 writer cutover — see `docs/CUTOVER.md`.
+- Monorepo: `apps/*` (api, web-slices, web-analytics, extension), `packages/*` (domain, memory, mongo, ui, browser, …), `fixtures/pages/<konk>/`.
+- One API process; two fronts (`web-slices`, `web-analytics`); shared UI via `packages/ui` from Phase 6.
 - Follow `docs/ROADMAP.md` phase order; do not skip phases. Update checkboxes when a phase DoD is met.
 - Comparison is **peer konk only** (konk↔konk / selected competitor SKUs). Never use sharik, btrade, warehouse, or `btradeAnalog` as a baseline. Do not add sharik/`product_rests` or yumi pipelines.

@@ -2,7 +2,9 @@
 
 Competitive intelligence product: competitor stock/price **slices**, reports, and ops/analytics UIs.
 
-This is **not** the warehouse. Inventory and warehouse APIs stay in `btw-wh-server`. Early phases of balloons are a sandbox (no prod deploy, no Mongo collections).
+This is **not** the warehouse. Inventory and warehouse APIs stay in `btw-wh-server`.
+
+Phases 0–5: sandbox on in-memory stores (no prod deploy). From Phase 7: analytics may **read** live Mongo; slices ops use **local** Mongo; live writes only at Phase 12 cutover — see [docs/CUTOVER.md](docs/CUTOVER.md).
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for phases and architecture.
 

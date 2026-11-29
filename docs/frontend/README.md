@@ -1,22 +1,25 @@
 # Frontend
 
 Два Vite+React приложения и Chrome extension поверх одного `apps/api`.  
-Cutover (Phase 7) запрещён, пока не закрыт DoD Phase 5 — см. [ROADMAP](../ROADMAP.md).
+Фазы UI после MVP: **Phase 6** design system → **8** analytics UX → **9** ops UX — см. [ROADMAP](../ROADMAP.md).  
+Persistence: analytics → live Mongo RO (Phase 7); slices → local Mongo; writer cutover — Phase 12 ([CUTOVER](../CUTOVER.md)).
 
-| App       | Путь                 | Роль                                             | Phase   |
-| --------- | -------------------- | ------------------------------------------------ | ------- |
-| Ops       | `apps/web-slices`    | Срезы, коррекции, catalog CRUD, client-ingest UI | 5.1–5.2 |
-| Analytics | `apps/web-analytics` | Charts, statistics, comparison, CI excel         | 5.3     |
-| Extension | `apps/extension`     | MV3 HTML capture → ingest API                    | 5.4     |
+| App       | Путь                 | Роль                                             | Phase               |
+| --------- | -------------------- | ------------------------------------------------ | ------------------- |
+| Ops       | `apps/web-slices`    | Срезы, коррекции, catalog CRUD, client-ingest UI | 5.1–5.2, **9**      |
+| Analytics | `apps/web-analytics` | Charts, statistics, comparison, CI excel         | 5.3, **8**          |
+| Extension | `apps/extension`     | MV3 HTML capture → ingest API                    | 5.4, polish in 9/11 |
+| UI kit    | `packages/ui`        | HeroUI + tokens + shells (оба фронта)            | **6**               |
 
 ## Стек
 
 - Vite + React + TypeScript
 - TanStack Query, React Router, Zod, react-hook-form
-- Tailwind + Radix/shadcn-подобные примитивы **внутри каждого app**
+- Tailwind; **Phase 6+:** shared HeroUI via `packages/ui` (per-app hand-rolled primitives — только до миграции)
 - Общий клиент: `packages/web-api-client` (typed fetch + Zod DTO)
 
-Ориентир UX — CI-часть `btw-wh/web` (пересборка, не копипаст; без склада).
+Ориентир UX — CI-часть `btw-wh/web` (пересборка, не копипаст; без склада / grabo / btrade baseline).  
+Performance principles — ROADMAP §2.7.
 
 ## Локальный запуск
 
@@ -39,7 +42,9 @@ CORS на api разрешает оба frontend origin (`WEB_SLICES_ORIGIN` / `
 
 ## Документы
 
+- [design-system.md](./design-system.md) — Phase 6 (создаётся вместе с `packages/ui`)
 - [web-slices.md](./web-slices.md) — маршруты и ops flows
 - [web-analytics.md](./web-analytics.md) — маршруты и reports
 - [extension.md](./extension.md) — MV3 + bridge
 - [../api/README.md](../api/README.md) — группы HTTP-роутов
+- [../CUTOVER.md](../CUTOVER.md) — dual DB + writer ban

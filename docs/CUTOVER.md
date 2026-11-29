@@ -1,0 +1,116 @@
+# CUTOVER — dual persistence & writer switch
+
+Статус и фазы: [`ROADMAP.md`](./ROADMAP.md) (Phase 7 dual persistence, Phase 12 writer cutover).  
+Источники коллекций: `btw-wh-server` (`sku_slice_months`, `sku_manufacturer_day_sales`, …).
+
+Пока этот документ не помечен «writer Go выполнен», **wh остаётся единственным writer** months/rollup.
+
+---
+
+## 1. Цели
+
+1. **Сейчас (Phase 7+):** analytics balloons читает **живую** Mongo **read-only**; ops-срезы живут в **локальной** Mongo; memory — default для unit/CI.
+2. **Потом (Phase 12):** один writer months + materialize в balloons; wh slice cron/compensation writers выключены по runbook.
+
+---
+
+## 2. Dual DB model
+
+| Env                    | Назначение                                     | Режим                                       |
+| ---------------------- | ---------------------------------------------- | ------------------------------------------- |
+| `ANALYTICS_MONGO_URI`  | Live Atlas (или согласованный dump)            | **RO** — reports, catalog filters           |
+| `SLICES_MONGO_URI`     | Local Docker / local Mongo                     | **RW** — slice points, day-meta, local seed |
+| (unset / test default) | `@balloons/memory`                             | In-process Maps                             |
+| Test analytics         | MongoMemoryServer / `TEST_ANALYTICS_MONGO_URI` | Seeded fixtures, no live network in CI      |
+
+Composition (`apps/api`): reporting ports → analytics URI; slice-engine ports → slices URI.  
+Никогда не направлять `replaceDay` / `upsertPoint` / materialize на analytics (live) client до Phase 12.
+
+```text
+btw-wh-server ──writes──► Live Atlas
+                              ▲
+                              │ RO only
+                         balloons analytics
+
+balloons slice-engine ──RW──► Local Mongo
+```
+
+---
+
+## 3. Safe read-only collections (live)
+
+Peer-konk only. **Не** использовать `btrade_*` / sharik как baseline.
+
+| Collection                   | Use in balloons                                   |
+| ---------------------------- | ------------------------------------------------- |
+| `konks`                      | Catalog filters, labels                           |
+| `skus`                       | Catalog, selection, excel targets                 |
+| `skugrs`                     | Groups, drill, filters                            |
+| `sku_slice_months`           | Stock/price history; Node compute when needed     |
+| `sku_manufacturer_day_sales` | Sales series / pies **without** skugrIds (prefer) |
+| `sku_stock_bands`            | Band config (read); ops edits stay local until 12 |
+| `sku_slice_day_metas`        | Day run health (read)                             |
+
+**Ignore for comparison baseline:** `btrade_slice_months`, `btrade_manufacturer_day_sales`, warehouse collections.
+
+---
+
+## 4. Write ban (until Phase 12)
+
+Balloons **must not** write to live:
+
+- `sku_slice_months`
+- `sku_slice_day_metas`
+- `sku_manufacturer_day_sales`
+- live `konks` / `skus` / `skugrs` / `sku_stock_bands` (catalog mutations)
+
+WH today owns writers via: nightly sku-slices cron, compensation cron, Air client PUT/PATCH, pack-flip / band-spike / post-corrections, materialize after stock mutation.
+
+Local sandbox may write freely to its own DB; that data is **not** prod truth until cutover migrate/switch.
+
+---
+
+## 5. Adapter map (Phase 7)
+
+| Port                        | Analytics (live RO)      | Slices (local RW)        | Memory (tests) |
+| --------------------------- | ------------------------ | ------------------------ | -------------- |
+| `CatalogStore`              | read (+ no seed to live) | optional local seed/CRUD | yes            |
+| `SliceStore`                | read-only methods        | full upsert/list/meta    | yes            |
+| `ManufacturerDaySalesStore` | `list*` only             | local `replaceDay` ok    | yes            |
+| Stock bands                 | read                     | local CRUD               | yes            |
+
+Engine unchanged: swap adapters in composition only.
+
+---
+
+## 6. Performance notes (reads)
+
+- Prefer `sku_manufacturer_day_sales` for manufacturer pies and konk×prod sales without `skugrIds`.
+- Months scan for stock series, skugr-filtered sales, selection pies — keep range caps.
+- Prefer secondary read preference / RO DB user for `ANALYTICS_MONGO_URI`.
+- Do not rematerialize against live from balloons before Phase 12.
+
+---
+
+## 7. Phase 12 — writer cutover runbook (checklist)
+
+Выполнять **только** после DoD Phase 5–11 и явного Go.
+
+- [ ] Freeze window согласован (ops + wh owners)
+- [ ] Backup / snapshot live CI collections
+- [ ] Writer flag ON in balloons; composition points slices URI → shared live
+- [ ] Verify **one** writer: balloons upsert + materialize; wh cron **off**
+- [ ] Smoke: day run, compensation, pack-flip, band-spike, analytics charts
+- [ ] Rollback: flag OFF + restore wh cron; balloons slices URI → local again
+- [ ] Update this doc + ROADMAP Phase 12 checkboxes
+- [ ] Declare cutover: wh-isolation lifted only for agreed cutover edits
+
+**Rollback triggers:** dual writers detected; materialize divergence; prolonged scrape abort.
+
+---
+
+## 8. Out of scope here
+
+- Prod deploy topology (hosting) — separate ops decision.
+- Warehouse / grabo / btrade pipelines — never in balloons.
+- Changing wh schema «под balloons» before Phase 12 Go — forbidden (`wh-isolation`).
