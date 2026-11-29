@@ -500,15 +500,15 @@ Cart/AJAX konk may set `meta.responses` → companion JSON under the pack.
 
 **Сделать:**
 
-- [ ] Date toolbars, entity selects (konk/prod/skugr), summary metrics
-- [ ] Sales + stock charts; pie + table; statistics drill → prod → skugr
-- [ ] Comparison: tabs + session query restore; multi-SKU select (не CSV)
-- [ ] Excel: kind-specific forms (не raw JSON textarea) + job list/poll/cancel/download
-- [ ] Optional drill pages для `sku-by-date` / `sku-range` где нужно
-- [ ] Prefetch drill-down; Query `staleTime` по kind; product empty/error/skeleton
-- [ ] Обновить `docs/frontend/web-analytics.md`
+- [x] Date toolbars, entity selects (konk/prod/skugr), summary metrics
+- [x] Sales + stock charts; pie + table; statistics drill → prod → skugr
+- [x] Comparison: tabs + session query restore; multi-SKU select (не CSV)
+- [x] Excel: kind-specific forms (не raw JSON textarea) + job list/poll/cancel/download
+- [x] Optional drill pages для `sku-by-date` / `sku-range` где нужно
+- [x] Prefetch drill-down; Query `staleTime` по kind; product empty/error/skeleton
+- [x] Обновить `docs/frontend/web-analytics.md`
 
-**DoD:** оператор на live данных проходит sales → statistics drill → comparison → excel без debug-UI; btrade/grabo отсутствуют.
+**DoD:** оператор на live данных проходит sales → statistics drill → comparison → excel без debug-UI; btrade/grabo отсутствуют. **Закрыто.**
 
 ---
 

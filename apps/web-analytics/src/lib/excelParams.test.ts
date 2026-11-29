@@ -1,13 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildParamsForKind,
+  defaultFormState,
   defaultParamsForKind,
   excelDownloadFilename,
-  parseExcelParamsJson,
+  excelKindGroup,
   withDefaultSkuId,
 } from './excelParams.js';
-import { DEFAULT_DATE_FROM, DEFAULT_DATE_TO, DEFAULT_KONK } from './urlSearch.js';
+import { DEFAULT_DATE_FROM, DEFAULT_DATE_TO, DEFAULT_KONK, DEFAULT_PROD } from './urlSearch.js';
 
-describe('defaultParamsForKind', () => {
+describe('excelKindGroup', () => {
+  it('maps kinds to form groups', () => {
+    expect(excelKindGroup('sku-catalog-invalid')).toBe('catalog');
+    expect(excelKindGroup('sku-one-sales')).toBe('one-sku');
+    expect(excelKindGroup('sku-skugr-skus-share')).toBe('skugr');
+    expect(excelKindGroup('sku-konk-stock')).toBe('konk');
+    expect(excelKindGroup('sku-selection-sales')).toBe('selection');
+  });
+});
+
+describe('defaultParamsForKind / buildParamsForKind', () => {
   it('returns catalog defaults', () => {
     expect(defaultParamsForKind('sku-catalog-new-since')).toEqual({ since: DEFAULT_DATE_FROM });
     expect(defaultParamsForKind('sku-catalog-invalid')).toEqual({ konk: DEFAULT_KONK });
@@ -24,17 +36,29 @@ describe('defaultParamsForKind', () => {
       konkName: DEFAULT_KONK,
     });
   });
-});
 
-describe('parseExcelParamsJson', () => {
-  it('parses object JSON', () => {
-    expect(parseExcelParamsJson('{"skuId":"s1"}')).toEqual({ skuId: 's1' });
+  it('builds konk params with optional skugrIds', () => {
+    const form = { ...defaultFormState(), skugrIds: ['g1', 'g2'] };
+    expect(buildParamsForKind('sku-konk-sales', form)).toEqual({
+      konk: DEFAULT_KONK,
+      prod: DEFAULT_PROD,
+      dateFrom: DEFAULT_DATE_FROM,
+      dateTo: DEFAULT_DATE_TO,
+      skugrIds: ['g1', 'g2'],
+    });
   });
 
-  it('rejects non-object JSON', () => {
-    expect(() => parseExcelParamsJson('[]')).toThrow(/JSON object/);
-    expect(() => parseExcelParamsJson('"x"')).toThrow(/JSON object/);
-    expect(() => parseExcelParamsJson('{')).toThrow();
+  it('builds selection with explicit skuIds', () => {
+    const form = {
+      ...defaultFormState(),
+      selectAll: false,
+      skuIds: ['s1', 's2'],
+    };
+    expect(buildParamsForKind('sku-selection-stock', form)).toEqual({
+      dateFrom: DEFAULT_DATE_FROM,
+      dateTo: DEFAULT_DATE_TO,
+      skuIds: ['s1', 's2'],
+    });
   });
 });
 

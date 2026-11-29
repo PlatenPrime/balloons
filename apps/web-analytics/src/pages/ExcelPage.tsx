@@ -2,29 +2,31 @@ import { WebApiClientError, type excelJobSchema } from '@balloons/web-api-client
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
-import { api } from '../api/client.js';
-import { JobStatusBadge } from '../components/JobStatusBadge.js';
 import {
-  PageHeader,
-  QueryState,
   Banner,
   Button,
   Field,
-  TextSelect,
-  TextTextarea,
+  PageHeader,
+  QueryState,
   TableShell,
-  Th,
   Td,
+  TextSelect,
+  Th,
 } from '@balloons/ui';
+import { api } from '../api/client.js';
+import { ExcelKindForm } from '../components/ExcelKindForm.js';
+import { JobStatusBadge } from '../components/JobStatusBadge.js';
 import {
   EXCEL_KINDS,
-  defaultParamsForKind,
+  buildParamsForKind,
+  defaultFormState,
   excelDownloadFilename,
-  parseExcelParamsJson,
   withDefaultSkuId,
+  type ExcelFormState,
   type ExcelKind,
 } from '../lib/excelParams.js';
 import { excelJobPollIntervalMs, isTerminalExcelJobStatus } from '../lib/excelJobStatus.js';
+import { catalogQueryOptions, excelListQueryOptions } from '../lib/queryDefaults.js';
 
 type ExcelJob = z.infer<typeof excelJobSchema>;
 
@@ -42,15 +44,14 @@ async function downloadExcelFile(job: ExcelJob): Promise<void> {
 export function ExcelPage() {
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<ExcelKind>('sku-one-sales');
-  const [paramsJson, setParamsJson] = useState(() =>
-    JSON.stringify(defaultParamsForKind('sku-one-sales'), null, 2),
-  );
+  const [form, setForm] = useState<ExcelFormState>(() => defaultFormState());
   const [error, setError] = useState<string | null>(null);
   const [watchId, setWatchId] = useState<string | null>(null);
 
   const skusQuery = useQuery({
     queryKey: ['catalog', 'skus'],
     queryFn: () => api.listSkus(),
+    ...catalogQueryOptions,
   });
 
   const defaultSkuId = skusQuery.data?.items[0]?.id;
@@ -58,22 +59,14 @@ export function ExcelPage() {
   useEffect(() => {
     if (!defaultSkuId) return;
     if (kind !== 'sku-one-sales' && kind !== 'sku-one-stock') return;
-    setParamsJson((raw) => {
-      try {
-        const parsed = parseExcelParamsJson(raw);
-        const next = withDefaultSkuId(kind, parsed, defaultSkuId);
-        if (next.skuId === parsed.skuId) return raw;
-        return JSON.stringify(next, null, 2);
-      } catch {
-        return raw;
-      }
-    });
+    setForm((prev) => (prev.skuId ? prev : { ...prev, skuId: defaultSkuId }));
   }, [defaultSkuId, kind]);
 
   const listQuery = useQuery({
     queryKey: ['excel-jobs'],
     queryFn: () => api.listExcelJobs(),
     refetchInterval: 2000,
+    ...excelListQueryOptions,
   });
 
   const watchQuery = useQuery({
@@ -85,12 +78,7 @@ export function ExcelPage() {
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      let params: Record<string, unknown>;
-      try {
-        params = withDefaultSkuId(kind, parseExcelParamsJson(paramsJson), defaultSkuId);
-      } catch (err) {
-        throw err instanceof Error ? err : new Error('Params must be valid JSON');
-      }
+      const params = withDefaultSkuId(kind, buildParamsForKind(kind, form), defaultSkuId);
       return api.createExcelJob({ kind, params });
     },
     onSuccess: async (job) => {
@@ -122,39 +110,35 @@ export function ExcelPage() {
 
       {error ? <Banner tone="error">{error}</Banner> : null}
 
-      <div className="grid gap-3 rounded bb-glass rounded-xl p-4 lg:grid-cols-2">
-        <Field label="Kind">
-          <TextSelect
-            value={kind}
-            onChange={(e) => {
-              const next = e.target.value as ExcelKind;
-              setKind(next);
-              setParamsJson(JSON.stringify(defaultParamsForKind(next), null, 2));
-            }}
-          >
-            {kinds.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </TextSelect>
-        </Field>
-        <div className="flex items-end">
-          <Button
-            variant="primary"
-            disabled={createMutation.isPending}
-            onClick={() => createMutation.mutate()}
-          >
-            {createMutation.isPending ? 'Creating…' : 'Create job'}
-          </Button>
+      <div className="space-y-3 rounded-xl bb-glass p-4">
+        <div className="grid gap-3 lg:grid-cols-[1fr_auto]">
+          <Field label="Kind">
+            <TextSelect
+              value={kind}
+              onChange={(e) => {
+                const next = e.target.value as ExcelKind;
+                setKind(next);
+                setForm(defaultFormState());
+              }}
+            >
+              {kinds.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </TextSelect>
+          </Field>
+          <div className="flex items-end">
+            <Button
+              variant="primary"
+              disabled={createMutation.isPending}
+              onClick={() => createMutation.mutate()}
+            >
+              {createMutation.isPending ? 'Creating…' : 'Create job'}
+            </Button>
+          </div>
         </div>
-        <Field label="Params (JSON)" hint="skuId auto-fills from catalog when empty">
-          <TextTextarea
-            rows={10}
-            value={paramsJson}
-            onChange={(e) => setParamsJson(e.target.value)}
-          />
-        </Field>
+        <ExcelKindForm kind={kind} value={form} onChange={setForm} />
       </div>
 
       {watchId && watchQuery.data ? (
@@ -184,6 +168,8 @@ export function ExcelPage() {
         error={listQuery.error}
         isEmpty={listQuery.data?.items.length === 0}
         emptyMessage="No excel jobs yet"
+        variant="table"
+        onRetry={() => void listQuery.refetch()}
       >
         {listQuery.data ? (
           <TableShell>

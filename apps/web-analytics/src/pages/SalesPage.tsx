@@ -1,24 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Metric, MetricStrip, PageHeader, QueryState, SeriesChart } from '@balloons/ui';
 import { api } from '../api/client.js';
 import { ApplyFiltersButton, ReportRangeFilters } from '../components/ReportFilters.js';
+import { reportsQueryOptions } from '../lib/queryDefaults.js';
 import { buildSeriesQuery, readSalesSeries } from '../lib/reportSeries.js';
-import { PageHeader, QueryState, Banner, SeriesChart } from '@balloons/ui';
-import {
-  parseReportRangeSearch,
-  writeReportRangeSearch,
-  type ReportRangeSearch,
-} from '../lib/urlSearch.js';
+import { parseReportRangeSearch, writeReportRangeSearch } from '../lib/urlSearch.js';
+import { useSyncedDraft } from '../lib/useSyncedDraft.js';
 
 export function SalesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const applied = useMemo(() => parseReportRangeSearch(searchParams), [searchParams]);
-  const [draft, setDraft] = useState<ReportRangeSearch>(applied);
+  const [draft, setDraft] = useSyncedDraft(applied);
 
   const query = useQuery({
     queryKey: ['reports', 'sales-series', applied],
     queryFn: () => api.reportSalesSeries(buildSeriesQuery(applied)),
+    ...reportsQueryOptions,
   });
 
   const { days, summary } = readSalesSeries(query.data);
@@ -40,12 +39,19 @@ export function SalesPage() {
       <ReportRangeFilters value={draft} onChange={setDraft} />
 
       {summary ? (
-        <Banner tone="info">
-          Total salesPcs: {summary.salesPcs} · salesUah: {summary.salesUah}
-        </Banner>
+        <MetricStrip>
+          <Metric label="Sales pcs" value={summary.salesPcs} />
+          <Metric label="Sales UAH" value={summary.salesUah} />
+        </MetricStrip>
       ) : null}
 
-      <QueryState isLoading={query.isLoading} error={query.error} isEmpty={!days.length}>
+      <QueryState
+        isLoading={query.isLoading}
+        error={query.error}
+        isEmpty={!days.length}
+        variant="chart"
+        onRetry={() => void query.refetch()}
+      >
         <SeriesChart
           data={days}
           lines={[

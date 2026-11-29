@@ -2,7 +2,37 @@ import { Button, Field, FilterBar, TextInput, TextSelect } from '@balloons/ui';
 import { useQuery } from '@tanstack/react-query';
 
 import { api } from '../api/client.js';
+import { rangeForPreset, type DatePresetId } from '../lib/datePresets.js';
+import { catalogQueryOptions } from '../lib/queryDefaults.js';
 import type { ReportRangeSearch } from '../lib/urlSearch.js';
+
+const PRESETS: Array<{ id: DatePresetId; label: string }> = [
+  { id: '7d', label: '7d' },
+  { id: '30d', label: '30d' },
+  { id: 'mtd', label: 'MTD' },
+];
+
+export function DatePresetButtons({
+  onApply,
+}: {
+  onApply: (range: { dateFrom: string; dateTo: string }) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {PRESETS.map((p) => (
+        <Button
+          key={p.id}
+          type="button"
+          variant="secondary"
+          className="!px-2 !py-1 text-xs"
+          onClick={() => onApply(rangeForPreset(p.id))}
+        >
+          {p.label}
+        </Button>
+      ))}
+    </div>
+  );
+}
 
 export function ReportRangeFilters({
   value,
@@ -16,15 +46,18 @@ export function ReportRangeFilters({
   const konksQuery = useQuery({
     queryKey: ['catalog', 'konks'],
     queryFn: () => api.listKonks(),
+    ...catalogQueryOptions,
   });
   const prodsQuery = useQuery({
     queryKey: ['catalog', 'prods'],
     queryFn: () => api.listProds(),
+    ...catalogQueryOptions,
   });
   const skugrsQuery = useQuery({
     queryKey: ['catalog', 'skugrs', value.konk],
     queryFn: () => api.listSkugrs({ konkName: value.konk }),
     enabled: showSkugr,
+    ...catalogQueryOptions,
   });
 
   return (
@@ -73,8 +106,15 @@ export function ReportRangeFilters({
           onChange={(e) => onChange({ ...value, dateTo: e.target.value })}
         />
       </Field>
+      <Field label="Range">
+        <DatePresetButtons
+          onApply={(range) =>
+            onChange({ ...value, dateFrom: range.dateFrom, dateTo: range.dateTo })
+          }
+        />
+      </Field>
       {showSkugr ? (
-        <Field label="Skugr (optional)" hint="CSV of skugr ids">
+        <Field label="Skugr (optional)">
           <TextSelect
             value={value.skugrIds ?? ''}
             onChange={(e) => {
@@ -102,10 +142,12 @@ export function DateRangeFields({
   dateFrom,
   dateTo,
   onChange,
+  showPresets = true,
 }: {
   dateFrom: string;
   dateTo: string;
   onChange: (patch: { dateFrom?: string; dateTo?: string }) => void;
+  showPresets?: boolean;
 }) {
   return (
     <>
@@ -123,6 +165,13 @@ export function DateRangeFields({
           onChange={(e) => onChange({ dateTo: e.target.value })}
         />
       </Field>
+      {showPresets ? (
+        <Field label="Range">
+          <DatePresetButtons
+            onApply={(range) => onChange({ dateFrom: range.dateFrom, dateTo: range.dateTo })}
+          />
+        </Field>
+      ) : null}
     </>
   );
 }

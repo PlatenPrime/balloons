@@ -1,15 +1,22 @@
-import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import {
+  Field,
+  Metric,
+  MetricStrip,
+  PageHeader,
+  PieChartCard,
+  QueryState,
+  TextSelect,
+} from '@balloons/ui';
 import { api } from '../api/client.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
+import { catalogQueryOptions, reportsQueryOptions } from '../lib/queryDefaults.js';
+import { prefetchKonkProdGroups } from '../lib/prefetchReports.js';
 import { mapNamedSalesPie, type SalesPcsRow } from '../lib/reportPies.js';
-import { PageHeader, QueryState, Banner, Field, TextSelect, PieChartCard } from '@balloons/ui';
-import {
-  parseKonkDateRangeSearch,
-  writeKonkDateRangeSearch,
-  type KonkDateRangeSearch,
-} from '../lib/urlSearch.js';
+import { parseKonkDateRangeSearch, writeKonkDateRangeSearch } from '../lib/urlSearch.js';
+import { useSyncedDraft } from '../lib/useSyncedDraft.js';
 
 type ManufacturersPie = {
   data: Record<string, SalesPcsRow>;
@@ -17,13 +24,15 @@ type ManufacturersPie = {
 };
 
 export function StatisticsPage() {
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const applied = useMemo(() => parseKonkDateRangeSearch(searchParams), [searchParams]);
-  const [draft, setDraft] = useState<KonkDateRangeSearch>(applied);
+  const [draft, setDraft] = useSyncedDraft(applied);
 
   const konksQuery = useQuery({
     queryKey: ['catalog', 'konks'],
     queryFn: () => api.listKonks(),
+    ...catalogQueryOptions,
   });
 
   const query = useQuery({
@@ -34,6 +43,7 @@ export function StatisticsPage() {
         dateFrom: applied.dateFrom,
         dateTo: applied.dateTo,
       }) as Promise<ManufacturersPie>,
+    ...reportsQueryOptions,
   });
 
   const pieData = mapNamedSalesPie(query.data?.data).map((row) => ({
@@ -56,7 +66,7 @@ export function StatisticsPage() {
         }
       />
 
-      <div className="grid gap-3 rounded bb-glass rounded-xl p-4 sm:grid-cols-3">
+      <div className="grid gap-3 rounded-xl bb-glass p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Konk">
           <TextSelect
             value={draft.konk}
@@ -77,9 +87,10 @@ export function StatisticsPage() {
       </div>
 
       {query.data ? (
-        <Banner tone="info">
-          All salesPcs: {query.data.all.salesPcs} · salesUah: {query.data.all.salesUah}
-        </Banner>
+        <MetricStrip>
+          <Metric label="Sales pcs" value={query.data.all.salesPcs} />
+          <Metric label="Sales UAH" value={query.data.all.salesUah} />
+        </MetricStrip>
       ) : null}
 
       <QueryState
@@ -87,19 +98,32 @@ export function StatisticsPage() {
         error={query.error}
         isEmpty={pieData.length === 0}
         emptyMessage="No manufacturer sales in range"
+        variant="chart"
+        onRetry={() => void query.refetch()}
       >
         <PieChartCard data={pieData} />
         <ul className="space-y-1 text-sm">
-          {pieData.map((row) => (
-            <li key={row.prodName}>
-              <Link
-                className="text-sky-700 underline"
-                to={`/statistics/prod?konk=${encodeURIComponent(applied.konk)}&prod=${encodeURIComponent(row.prodName)}&dateFrom=${encodeURIComponent(applied.dateFrom)}&dateTo=${encodeURIComponent(applied.dateTo)}`}
-              >
-                {row.name}: {row.value} pcs
-              </Link>
-            </li>
-          ))}
+          {pieData.map((row) => {
+            const href = `/statistics/prod?konk=${encodeURIComponent(applied.konk)}&prod=${encodeURIComponent(row.prodName)}&dateFrom=${encodeURIComponent(applied.dateFrom)}&dateTo=${encodeURIComponent(applied.dateTo)}`;
+            return (
+              <li key={row.prodName}>
+                <Link
+                  className="text-sky-700 underline"
+                  to={href}
+                  onMouseEnter={() => {
+                    void prefetchKonkProdGroups(queryClient, {
+                      konk: applied.konk,
+                      prod: row.prodName,
+                      dateFrom: applied.dateFrom,
+                      dateTo: applied.dateTo,
+                    });
+                  }}
+                >
+                  {row.name}: {row.value} pcs
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </QueryState>
     </div>

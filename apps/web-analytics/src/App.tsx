@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { Skeleton } from '@balloons/ui';
 import { AppShell } from './layout/AppShell.js';
 import { ProtectedRoute } from './layout/ProtectedRoute.js';
 import { LoginPage } from './pages/LoginPage.js';
@@ -19,6 +20,9 @@ const StatisticsProdPage = lazy(() =>
 const StatisticsSkugrPage = lazy(() =>
   import('./pages/StatisticsSkugrPage.js').then((m) => ({ default: m.StatisticsSkugrPage })),
 );
+const ComparisonLayout = lazy(() =>
+  import('./pages/ComparisonLayout.js').then((m) => ({ default: m.ComparisonLayout })),
+);
 const ComparisonKonksPage = lazy(() =>
   import('./pages/ComparisonKonksPage.js').then((m) => ({ default: m.ComparisonKonksPage })),
 );
@@ -28,9 +32,15 @@ const ComparisonSkusPage = lazy(() =>
 const ExcelPage = lazy(() =>
   import('./pages/ExcelPage.js').then((m) => ({ default: m.ExcelPage })),
 );
+const SkuByDatePage = lazy(() =>
+  import('./pages/SkuByDatePage.js').then((m) => ({ default: m.SkuByDatePage })),
+);
+const SkuRangePage = lazy(() =>
+  import('./pages/SkuRangePage.js').then((m) => ({ default: m.SkuRangePage })),
+);
 
 function RouteFallback() {
-  return <p className="text-sm text-muted">Loading…</p>;
+  return <Skeleton lines={5} className="max-w-xl" />;
 }
 
 export function App() {
@@ -46,8 +56,13 @@ export function App() {
             <Route path="statistics" element={<StatisticsPage />} />
             <Route path="statistics/prod" element={<StatisticsProdPage />} />
             <Route path="statistics/skugr" element={<StatisticsSkugrPage />} />
-            <Route path="comparison/konks" element={<ComparisonKonksPage />} />
-            <Route path="comparison/skus" element={<ComparisonSkusPage />} />
+            <Route path="sku" element={<SkuByDatePage />} />
+            <Route path="sku/range" element={<SkuRangePage />} />
+            <Route path="comparison" element={<ComparisonLayout />}>
+              <Route index element={<Navigate to="konks" replace />} />
+              <Route path="konks" element={<ComparisonKonksPage />} />
+              <Route path="skus" element={<ComparisonSkusPage />} />
+            </Route>
             <Route path="excel" element={<ExcelPage />} />
             <Route path="*" element={<Navigate to="/sales" replace />} />
           </Route>

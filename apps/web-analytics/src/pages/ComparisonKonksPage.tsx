@@ -1,23 +1,30 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Field,
+  Metric,
+  MetricStrip,
+  MultiSelect,
+  PageHeader,
+  PieChartCard,
+  QueryState,
+  TextSelect,
+  joinMultiValue,
+  splitMultiValue,
+} from '@balloons/ui';
 import { api } from '../api/client.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
+import {
+  mergeKonksWithSession,
+  readComparisonSession,
+  sessionFromKonks,
+  writeComparisonSession,
+} from '../lib/comparisonSession.js';
+import { catalogQueryOptions, reportsQueryOptions } from '../lib/queryDefaults.js';
 import { mapNamedSalesPie, type SalesPcsRow } from '../lib/reportPies.js';
-import {
-  PageHeader,
-  QueryState,
-  Banner,
-  Field,
-  TextInput,
-  TextSelect,
-  PieChartCard,
-} from '@balloons/ui';
-import {
-  parseProdDateRangeSearch,
-  writeProdDateRangeSearch,
-  type ProdDateRangeSearch,
-} from '../lib/urlSearch.js';
+import { parseProdDateRangeSearch, writeProdDateRangeSearch } from '../lib/urlSearch.js';
+import { useSyncedDraft } from '../lib/useSyncedDraft.js';
 
 type ProdKonksPie = {
   data: Record<string, SalesPcsRow>;
@@ -26,12 +33,21 @@ type ProdKonksPie = {
 
 export function ComparisonKonksPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const applied = useMemo(() => parseProdDateRangeSearch(searchParams), [searchParams]);
-  const [draft, setDraft] = useState<ProdDateRangeSearch>(applied);
+  const applied = useMemo(() => {
+    const fromUrl = parseProdDateRangeSearch(searchParams);
+    return mergeKonksWithSession(fromUrl, searchParams, readComparisonSession());
+  }, [searchParams]);
+  const [draft, setDraft] = useSyncedDraft(applied);
 
   const prodsQuery = useQuery({
     queryKey: ['catalog', 'prods'],
     queryFn: () => api.listProds(),
+    ...catalogQueryOptions,
+  });
+  const konksQuery = useQuery({
+    queryKey: ['catalog', 'konks'],
+    queryFn: () => api.listKonks(),
+    ...catalogQueryOptions,
   });
 
   const query = useQuery({
@@ -43,6 +59,7 @@ export function ComparisonKonksPage() {
         dateTo: applied.dateTo,
         ...(applied.excludeKonks ? { excludeKonks: applied.excludeKonks } : {}),
       }) as Promise<ProdKonksPie>,
+    ...reportsQueryOptions,
   });
 
   const pieData = mapNamedSalesPie(query.data?.data).map((row) => ({
@@ -50,26 +67,24 @@ export function ComparisonKonksPage() {
     value: row.value,
   }));
 
+  const excludeSelected = splitMultiValue(draft.excludeKonks);
+
   return (
     <div className="space-y-4">
       <PageHeader
         title="Comparison · konks"
-        description="Peer konk pie for a manufacturer (never vs sharik/btrade)"
+        description="Peer konk pie for a manufacturer"
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Link className="text-sm text-sky-700 underline" to="/comparison/skus">
-              SKU selection →
-            </Link>
-            <ApplyFiltersButton
-              onClick={() => {
-                setSearchParams(writeProdDateRangeSearch(draft));
-              }}
-            />
-          </div>
+          <ApplyFiltersButton
+            onClick={() => {
+              writeComparisonSession(sessionFromKonks(draft));
+              setSearchParams(writeProdDateRangeSearch(draft));
+            }}
+          />
         }
       />
 
-      <div className="grid gap-3 rounded bb-glass rounded-xl p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 rounded-xl bb-glass p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Prod">
           <TextSelect
             value={draft.prod}
@@ -87,24 +102,29 @@ export function ComparisonKonksPage() {
           dateTo={draft.dateTo}
           onChange={(patch) => setDraft({ ...draft, ...patch })}
         />
-        <Field label="Exclude konks" hint="CSV optional">
-          <TextInput
-            value={draft.excludeKonks ?? ''}
-            onChange={(e) => {
-              const excludeKonks = e.target.value;
-              const next = { ...draft };
-              if (excludeKonks) next.excludeKonks = excludeKonks;
-              else delete next.excludeKonks;
-              setDraft(next);
+        <Field label="Exclude konks" hint="Hold Ctrl/Cmd to multi-select">
+          <MultiSelect
+            options={(konksQuery.data?.items ?? []).map((k) => ({
+              value: k.name,
+              label: `${k.title} (${k.name})`,
+            }))}
+            value={excludeSelected}
+            onChange={(next) => {
+              const joined = joinMultiValue(next);
+              const updated = { ...draft };
+              if (joined) updated.excludeKonks = joined;
+              else delete updated.excludeKonks;
+              setDraft(updated);
             }}
           />
         </Field>
       </div>
 
       {query.data ? (
-        <Banner tone="info">
-          All salesPcs: {query.data.all.salesPcs} · salesUah: {query.data.all.salesUah}
-        </Banner>
+        <MetricStrip>
+          <Metric label="Sales pcs" value={query.data.all.salesPcs} />
+          <Metric label="Sales UAH" value={query.data.all.salesUah} />
+        </MetricStrip>
       ) : null}
 
       <QueryState
@@ -112,6 +132,8 @@ export function ComparisonKonksPage() {
         error={query.error}
         isEmpty={pieData.length === 0}
         emptyMessage="No peer konk sales in range"
+        variant="chart"
+        onRetry={() => void query.refetch()}
       >
         <PieChartCard data={pieData} />
       </QueryState>

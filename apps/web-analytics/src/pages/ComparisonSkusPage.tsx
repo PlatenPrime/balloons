@@ -1,31 +1,40 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Banner,
+  Field,
+  Metric,
+  MetricStrip,
+  MultiSelect,
+  PageHeader,
+  PieChartCard,
+  QueryState,
+  TableShell,
+  Td,
+  TextInput,
+  TextSelect,
+  Th,
+  joinMultiValue,
+  splitMultiValue,
+} from '@balloons/ui';
 import { api } from '../api/client.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
 import {
-  PageHeader,
-  QueryState,
-  Banner,
-  Field,
-  TextInput,
-  TextSelect,
-  TableShell,
-  Th,
-  Td,
-  PieChartCard,
-} from '@balloons/ui';
+  mergeSkusWithSession,
+  readComparisonSession,
+  sessionFromSkus,
+  writeComparisonSession,
+} from '../lib/comparisonSession.js';
+import { catalogQueryOptions, reportsQueryOptions } from '../lib/queryDefaults.js';
 import {
   buildSelectionPieQuery,
   canQuerySelectionPie,
   mapSelectionPie,
   type SelectionPieRow,
 } from '../lib/reportPies.js';
-import {
-  parseSelectionPieSearch,
-  writeSelectionPieSearch,
-  type SelectionPieSearch,
-} from '../lib/urlSearch.js';
+import { parseSelectionPieSearch, writeSelectionPieSearch } from '../lib/urlSearch.js';
+import { useSyncedDraft } from '../lib/useSyncedDraft.js';
 
 type SelectionPie = {
   data: Record<string, SelectionPieRow>;
@@ -34,16 +43,29 @@ type SelectionPie = {
 
 export function ComparisonSkusPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const applied = useMemo(() => parseSelectionPieSearch(searchParams), [searchParams]);
-  const [draft, setDraft] = useState<SelectionPieSearch>(applied);
+  const applied = useMemo(() => {
+    const fromUrl = parseSelectionPieSearch(searchParams);
+    return mergeSkusWithSession(fromUrl, searchParams, readComparisonSession());
+  }, [searchParams]);
+  const [draft, setDraft] = useSyncedDraft(applied);
 
   const konksQuery = useQuery({
     queryKey: ['catalog', 'konks'],
     queryFn: () => api.listKonks(),
+    ...catalogQueryOptions,
   });
   const prodsQuery = useQuery({
     queryKey: ['catalog', 'prods'],
     queryFn: () => api.listProds(),
+    ...catalogQueryOptions,
+  });
+  const skusQuery = useQuery({
+    queryKey: ['catalog', 'skus', draft.konkName],
+    queryFn: () =>
+      api.listSkus({
+        ...(draft.konkName ? { konkName: draft.konkName } : {}),
+      }),
+    ...catalogQueryOptions,
   });
 
   const canQuery = canQuerySelectionPie(applied);
@@ -52,10 +74,23 @@ export function ComparisonSkusPage() {
     queryKey: ['reports', 'selection-pie', applied],
     queryFn: () => api.reportSelectionPie(buildSelectionPieQuery(applied)) as Promise<SelectionPie>,
     enabled: canQuery,
+    ...reportsQueryOptions,
   });
 
   const rows = mapSelectionPie(query.data?.data);
   const pieData = rows.map((r) => ({ name: r.pieName, value: r.pieValue }));
+  const selectedSkuIds = splitMultiValue(draft.skuIds);
+
+  const skuOptions = (skusQuery.data?.items ?? [])
+    .filter((s) => {
+      if (draft.prodName && s.prodName && s.prodName !== draft.prodName) return false;
+      if (draft.search) {
+        const q = draft.search.toLowerCase();
+        return s.title.toLowerCase().includes(q) || s.id.toLowerCase().includes(q);
+      }
+      return true;
+    })
+    .map((s) => ({ value: s.id, label: `${s.title} (${s.id})` }));
 
   return (
     <div className="space-y-4">
@@ -63,20 +98,16 @@ export function ComparisonSkusPage() {
         title="Comparison · skus"
         description="Selected competitor SKUs share"
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Link className="text-sm text-sky-700 underline" to="/comparison/konks">
-              ← Konks
-            </Link>
-            <ApplyFiltersButton
-              onClick={() => {
-                setSearchParams(writeSelectionPieSearch(draft));
-              }}
-            />
-          </div>
+          <ApplyFiltersButton
+            onClick={() => {
+              writeComparisonSession(sessionFromSkus(draft));
+              setSearchParams(writeSelectionPieSearch(draft));
+            }}
+          />
         }
       />
 
-      <div className="grid gap-3 rounded bb-glass rounded-xl p-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 rounded-xl bb-glass p-4 sm:grid-cols-2 lg:grid-cols-3">
         <DateRangeFields
           dateFrom={draft.dateFrom}
           dateTo={draft.dateTo}
@@ -92,21 +123,23 @@ export function ComparisonSkusPage() {
               setDraft(next);
             }}
           >
-            <option value="all">selectAll</option>
-            <option value="ids">skuIds CSV</option>
+            <option value="all">All matching filters</option>
+            <option value="ids">Selected SKUs</option>
           </TextSelect>
         </Field>
         {!draft.selectAll ? (
-          <Field label="skuIds" hint="CSV">
-            <TextInput
-              value={draft.skuIds ?? ''}
-              onChange={(e) => {
-                const skuIds = e.target.value;
-                const next = { ...draft };
-                if (skuIds) next.skuIds = skuIds;
-                else delete next.skuIds;
-                setDraft(next);
+          <Field label="SKUs" hint="Hold Ctrl/Cmd to multi-select">
+            <MultiSelect
+              options={skuOptions}
+              value={selectedSkuIds}
+              onChange={(next) => {
+                const joined = joinMultiValue(next);
+                const updated = { ...draft };
+                if (joined) updated.skuIds = joined;
+                else delete updated.skuIds;
+                setDraft(updated);
               }}
+              emptyLabel="No SKUs for current filters"
             />
           </Field>
         ) : null}
@@ -163,13 +196,14 @@ export function ComparisonSkusPage() {
       </div>
 
       {!canQuery ? (
-        <Banner tone="warn">Enable selectAll or provide skuIds, then Apply.</Banner>
+        <Banner tone="warn">Enable “All matching” or select SKUs, then Apply.</Banner>
       ) : null}
 
       {query.data ? (
-        <Banner tone="info">
-          All salesPcs: {query.data.all.salesPcs} · salesUah: {query.data.all.salesUah}
-        </Banner>
+        <MetricStrip>
+          <Metric label="Sales pcs" value={query.data.all.salesPcs} />
+          <Metric label="Sales UAH" value={query.data.all.salesUah} />
+        </MetricStrip>
       ) : null}
 
       <QueryState
@@ -177,6 +211,8 @@ export function ComparisonSkusPage() {
         error={query.error}
         isEmpty={rows.length === 0}
         emptyMessage="No selection totals"
+        variant="chart"
+        onRetry={() => void query.refetch()}
       >
         <PieChartCard data={pieData} />
         <TableShell>

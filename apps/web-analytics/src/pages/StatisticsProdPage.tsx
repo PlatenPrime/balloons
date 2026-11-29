@@ -1,14 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Metric, MetricStrip, PageHeader, QueryState, TableShell, Td, Th } from '@balloons/ui';
 import { api } from '../api/client.js';
 import { ApplyFiltersButton, ReportRangeFilters } from '../components/ReportFilters.js';
-import { PageHeader, QueryState, Banner, TableShell, Th, Td } from '@balloons/ui';
-import {
-  parseReportRangeSearch,
-  writeReportRangeSearch,
-  type ReportRangeSearch,
-} from '../lib/urlSearch.js';
+import { reportsQueryOptions } from '../lib/queryDefaults.js';
+import { prefetchSkugrDrill } from '../lib/prefetchReports.js';
+import { parseReportRangeSearch, writeReportRangeSearch } from '../lib/urlSearch.js';
+import { useSyncedDraft } from '../lib/useSyncedDraft.js';
 
 type GroupsResponse = {
   data: Array<{ skugrId: string; title: string; salesPcs: number; salesUah: number }>;
@@ -16,9 +15,10 @@ type GroupsResponse = {
 };
 
 export function StatisticsProdPage() {
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const applied = useMemo(() => parseReportRangeSearch(searchParams), [searchParams]);
-  const [draft, setDraft] = useState<ReportRangeSearch>(applied);
+  const [draft, setDraft] = useSyncedDraft(applied);
 
   const query = useQuery({
     queryKey: ['reports', 'konk-prod-groups', applied],
@@ -29,6 +29,7 @@ export function StatisticsProdPage() {
         dateFrom: applied.dateFrom,
         dateTo: applied.dateTo,
       }) as Promise<GroupsResponse | null>,
+    ...reportsQueryOptions,
   });
 
   return (
@@ -48,9 +49,10 @@ export function StatisticsProdPage() {
       <ReportRangeFilters value={draft} onChange={setDraft} showSkugr={false} />
 
       {query.data ? (
-        <Banner tone="info">
-          All salesPcs: {query.data.all.salesPcs} · salesUah: {query.data.all.salesUah}
-        </Banner>
+        <MetricStrip>
+          <Metric label="Sales pcs" value={query.data.all.salesPcs} />
+          <Metric label="Sales UAH" value={query.data.all.salesUah} />
+        </MetricStrip>
       ) : null}
 
       <QueryState
@@ -58,6 +60,8 @@ export function StatisticsProdPage() {
         error={query.error}
         isEmpty={!query.data?.data.length}
         emptyMessage="No skugr groups / null resolve"
+        variant="table"
+        onRetry={() => void query.refetch()}
       >
         {query.data ? (
           <TableShell>
@@ -69,20 +73,30 @@ export function StatisticsProdPage() {
               </tr>
             </thead>
             <tbody>
-              {query.data.data.map((row) => (
-                <tr key={row.skugrId} className="border-t border-surface-border/60">
-                  <Td>
-                    <Link
-                      className="text-sky-700 underline"
-                      to={`/statistics/skugr?skugrId=${encodeURIComponent(row.skugrId)}&dateFrom=${encodeURIComponent(applied.dateFrom)}&dateTo=${encodeURIComponent(applied.dateTo)}`}
-                    >
-                      {row.title}
-                    </Link>
-                  </Td>
-                  <Td>{row.salesPcs}</Td>
-                  <Td>{row.salesUah}</Td>
-                </tr>
-              ))}
+              {query.data.data.map((row) => {
+                const href = `/statistics/skugr?skugrId=${encodeURIComponent(row.skugrId)}&dateFrom=${encodeURIComponent(applied.dateFrom)}&dateTo=${encodeURIComponent(applied.dateTo)}`;
+                return (
+                  <tr key={row.skugrId} className="border-t border-surface-border/60">
+                    <Td>
+                      <Link
+                        className="text-sky-700 underline"
+                        to={href}
+                        onMouseEnter={() => {
+                          void prefetchSkugrDrill(queryClient, {
+                            skugrId: row.skugrId,
+                            dateFrom: applied.dateFrom,
+                            dateTo: applied.dateTo,
+                          });
+                        }}
+                      >
+                        {row.title}
+                      </Link>
+                    </Td>
+                    <Td>{row.salesPcs}</Td>
+                    <Td>{row.salesUah}</Td>
+                  </tr>
+                );
+              })}
             </tbody>
           </TableShell>
         ) : null}

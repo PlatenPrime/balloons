@@ -8,10 +8,14 @@ import {
   parseProdDateRangeSearch,
   parseReportRangeSearch,
   parseSelectionPieSearch,
+  parseSkuByDateSearch,
+  parseSkuRangeSearch,
   parseSkugrDrillSearch,
   patchReportRangeSearch,
   writeReportRangeSearch,
   writeSelectionPieSearch,
+  writeSkuByDateSearch,
+  writeSkuRangeSearch,
 } from './urlSearch.js';
 
 describe('report URL search helpers', () => {
@@ -74,5 +78,20 @@ describe('report URL search helpers', () => {
     expect(selection.selectAll).toBe(true);
     expect(selection.konkName).toBe('air');
     expect(writeSelectionPieSearch(selection).get('selectAll')).toBe('true');
+  });
+
+  it('round-trips sku by-date and range searches', () => {
+    const byDate = writeSkuByDateSearch({ skuId: 's1', date: '2026-07-15' });
+    expect(parseSkuByDateSearch(byDate)).toEqual({ skuId: 's1', date: '2026-07-15' });
+    const range = writeSkuRangeSearch({
+      skuId: 's1',
+      dateFrom: '2026-07-14',
+      dateTo: '2026-07-16',
+    });
+    expect(parseSkuRangeSearch(range)).toEqual({
+      skuId: 's1',
+      dateFrom: '2026-07-14',
+      dateTo: '2026-07-16',
+    });
   });
 });

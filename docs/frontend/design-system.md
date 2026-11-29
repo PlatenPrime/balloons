@@ -26,15 +26,21 @@ Phase **6**. Shared kit for `web-slices` and `web-analytics`.
 
 ## Public API
 
-| Export                                                       | Role                            |
-| ------------------------------------------------------------ | ------------------------------- |
-| `Button`, `Field`, `TextInput`, `TextSelect`, `TextTextarea` | Forms / actions                 |
-| `Badge`, `Banner`                                            | Status / feedback               |
-| `TableShell`, `Th`, `Td`                                     | Tables                          |
-| `PageHeader`, `QueryState`, `FilterBar`, `Dialog`            | Page chrome                     |
-| `AppShell`                                                   | Sidebar (md+) / Drawer (mobile) |
-| `SeriesChart`, `PieChartCard`                                | Recharts wrappers               |
-| `ThemeToggle`, `applyTheme`, `resolveInitialTheme`, …        | Theme helpers                   |
+| Export                                                       | Role                              |
+| ------------------------------------------------------------ | --------------------------------- |
+| `Button`, `Field`, `TextInput`, `TextSelect`, `TextTextarea` | Forms / actions                   |
+| `Badge`, `Banner`                                            | Status / feedback                 |
+| `MetricStrip`, `Metric`                                      | Summary metrics row               |
+| `Tabs`, `TabPanel`                                           | Controlled tab list               |
+| `MultiSelect`, `joinMultiValue`, `splitMultiValue`           | Multi-value select + wire helpers |
+| `Skeleton`, `ChartSkeleton`, `TableSkeleton`                 | Loading placeholders              |
+| `TableShell`, `Th`, `Td`                                     | Tables                            |
+| `PageHeader`, `QueryState`, `FilterBar`, `Dialog`            | Page chrome                       |
+| `AppShell`                                                   | Sidebar (md+) / Drawer (mobile)   |
+| `SeriesChart`, `PieChartCard`                                | Recharts wrappers                 |
+| `ThemeToggle`, `applyTheme`, `resolveInitialTheme`, …        | Theme helpers                     |
+
+`QueryState` supports `variant` (`text` \| `skeleton` \| `chart` \| `table`) and optional `onRetry`.
 
 ### `AppShell` props
 

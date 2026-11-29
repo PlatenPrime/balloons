@@ -7,7 +7,7 @@ const navItems = [
   { to: '/sales', label: 'Sales' },
   { to: '/stock', label: 'Stock' },
   { to: '/statistics', label: 'Statistics' },
-  { to: '/comparison/konks', label: 'Comparison' },
+  { to: '/comparison', label: 'Comparison' },
   { to: '/excel', label: 'Excel' },
 ];
 

@@ -1,25 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { api } from '../api/client.js';
-import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
+import { useMemo } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
-  PageHeader,
-  QueryState,
   Banner,
   Field,
+  Metric,
+  MetricStrip,
+  PageHeader,
+  QueryState,
+  SeriesChart,
+  TableShell,
+  Td,
   TextInput,
   TextSelect,
-  TableShell,
   Th,
-  Td,
-  SeriesChart,
 } from '@balloons/ui';
-import {
-  parseSkugrDrillSearch,
-  writeSkugrDrillSearch,
-  type SkugrDrillSearch,
-} from '../lib/urlSearch.js';
+import { api } from '../api/client.js';
+import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
+import { catalogQueryOptions, reportsQueryOptions } from '../lib/queryDefaults.js';
+import { parseSkugrDrillSearch, writeSkugrDrillSearch } from '../lib/urlSearch.js';
+import { useSyncedDraft } from '../lib/useSyncedDraft.js';
 
 type SkusSales = {
   skugrTitle: string;
@@ -30,11 +30,12 @@ type SkusSales = {
 export function StatisticsSkugrPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const applied = useMemo(() => parseSkugrDrillSearch(searchParams), [searchParams]);
-  const [draft, setDraft] = useState<SkugrDrillSearch>(applied);
+  const [draft, setDraft] = useSyncedDraft(applied);
 
   const skugrsQuery = useQuery({
     queryKey: ['catalog', 'skugrs'],
     queryFn: () => api.listSkugrs(),
+    ...catalogQueryOptions,
   });
 
   const dailyQuery = useQuery({
@@ -46,6 +47,7 @@ export function StatisticsSkugrPage() {
         dateTo: applied.dateTo,
       }) as Promise<Array<{ date: string; stock: number; sales: number; revenue: number }> | null>,
     enabled: applied.skugrId.length > 0,
+    ...reportsQueryOptions,
   });
 
   const skusQuery = useQuery({
@@ -57,6 +59,7 @@ export function StatisticsSkugrPage() {
         dateTo: applied.dateTo,
       }) as Promise<SkusSales | null>,
     enabled: applied.skugrId.length > 0,
+    ...reportsQueryOptions,
   });
 
   return (
@@ -73,7 +76,7 @@ export function StatisticsSkugrPage() {
         }
       />
 
-      <div className="grid gap-3 rounded bb-glass rounded-xl p-4 sm:grid-cols-3">
+      <div className="grid gap-3 rounded-xl bb-glass p-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Skugr">
           {skugrsQuery.data?.items.length ? (
             <TextSelect
@@ -105,10 +108,10 @@ export function StatisticsSkugrPage() {
       {!applied.skugrId ? <Banner tone="warn">Pick a skugr to load drill reports.</Banner> : null}
 
       {skusQuery.data ? (
-        <Banner tone="info">
-          {skusQuery.data.skugrTitle}: salesPcs {skusQuery.data.all.salesPcs} · salesUah{' '}
-          {skusQuery.data.all.salesUah}
-        </Banner>
+        <MetricStrip>
+          <Metric label={skusQuery.data.skugrTitle} value={`${skusQuery.data.all.salesPcs} pcs`} />
+          <Metric label="Sales UAH" value={skusQuery.data.all.salesUah} />
+        </MetricStrip>
       ) : null}
 
       <QueryState
@@ -116,6 +119,8 @@ export function StatisticsSkugrPage() {
         error={dailyQuery.error}
         isEmpty={!dailyQuery.data?.length}
         emptyMessage="No daily rows"
+        variant="chart"
+        onRetry={() => void dailyQuery.refetch()}
       >
         {dailyQuery.data ? (
           <SeriesChart
@@ -138,6 +143,8 @@ export function StatisticsSkugrPage() {
         error={skusQuery.error}
         isEmpty={!skusQuery.data?.data.length}
         emptyMessage="No SKU totals"
+        variant="table"
+        onRetry={() => void skusQuery.refetch()}
       >
         {skusQuery.data ? (
           <TableShell>
@@ -146,6 +153,7 @@ export function StatisticsSkugrPage() {
                 <Th>SKU</Th>
                 <Th>salesPcs</Th>
                 <Th>salesUah</Th>
+                <Th>Drill</Th>
               </tr>
             </thead>
             <tbody>
@@ -154,6 +162,22 @@ export function StatisticsSkugrPage() {
                   <Td>{row.title}</Td>
                   <Td>{row.salesPcs}</Td>
                   <Td>{row.salesUah}</Td>
+                  <Td>
+                    <div className="flex flex-wrap gap-2 text-sm">
+                      <Link
+                        className="text-sky-700 underline"
+                        to={`/sku?skuId=${encodeURIComponent(row.skuId)}&date=${encodeURIComponent(applied.dateTo)}`}
+                      >
+                        Day
+                      </Link>
+                      <Link
+                        className="text-sky-700 underline"
+                        to={`/sku/range?skuId=${encodeURIComponent(row.skuId)}&dateFrom=${encodeURIComponent(applied.dateFrom)}&dateTo=${encodeURIComponent(applied.dateTo)}`}
+                      >
+                        Range
+                      </Link>
+                    </div>
+                  </Td>
                 </tr>
               ))}
             </tbody>

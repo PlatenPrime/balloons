@@ -169,3 +169,44 @@ export function writeSelectionPieSearch(next: SelectionPieSearch): URLSearchPara
   if (next.prodName) params.set('prodName', next.prodName);
   return params;
 }
+
+export type SkuByDateSearch = {
+  skuId: string;
+  date: string;
+};
+
+export function parseSkuByDateSearch(params: URLSearchParams): SkuByDateSearch {
+  return {
+    skuId: readSearchParam(params, 'skuId') ?? '',
+    date: readSearchParam(params, 'date') ?? DEFAULT_DATE_FROM,
+  };
+}
+
+export function writeSkuByDateSearch(next: SkuByDateSearch): URLSearchParams {
+  const params = new URLSearchParams();
+  if (next.skuId) params.set('skuId', next.skuId);
+  params.set('date', next.date);
+  return params;
+}
+
+export type SkuRangeSearch = {
+  skuId: string;
+  dateFrom: string;
+  dateTo: string;
+};
+
+export function parseSkuRangeSearch(params: URLSearchParams): SkuRangeSearch {
+  return {
+    skuId: readSearchParam(params, 'skuId') ?? '',
+    dateFrom: readSearchParam(params, 'dateFrom') ?? DEFAULT_DATE_FROM,
+    dateTo: readSearchParam(params, 'dateTo') ?? DEFAULT_DATE_TO,
+  };
+}
+
+export function writeSkuRangeSearch(next: SkuRangeSearch): URLSearchParams {
+  const params = new URLSearchParams();
+  if (next.skuId) params.set('skuId', next.skuId);
+  params.set('dateFrom', next.dateFrom);
+  params.set('dateTo', next.dateTo);
+  return params;
+}
