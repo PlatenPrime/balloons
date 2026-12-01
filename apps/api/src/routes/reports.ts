@@ -19,10 +19,16 @@ import {
   reportSkugrDailySummary,
   reportSkugrSkusSales,
 } from '@balloons/reporting';
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import type { AppDeps } from '../deps.js';
+import { REPORTS_CACHE_SECONDS, setPrivateCache } from '../http/cache.js';
 import { parseWireDate } from '../http/dates.js';
 import { asyncHandler } from '../http/errors.js';
+
+function sendReport(res: Response, body: unknown): void {
+  setPrivateCache(res, REPORTS_CACHE_SECONDS);
+  res.status(200).json(body);
+}
 
 function splitCsv(value: string | undefined): string[] | undefined {
   if (!value) return undefined;
@@ -50,7 +56,7 @@ export function createReportsRouter(deps: AppDeps): Router {
         skuId: query.skuId,
         date: parseWireDate(query.date),
       });
-      res.status(200).json(result);
+      sendReport(res, result);
     }),
   );
 
@@ -64,7 +70,7 @@ export function createReportsRouter(deps: AppDeps): Router {
         dateFrom: parseWireDate(query.dateFrom),
         dateTo: parseWireDate(query.dateTo),
       });
-      res.status(200).json(result);
+      sendReport(res, result);
     }),
   );
 
@@ -78,7 +84,7 @@ export function createReportsRouter(deps: AppDeps): Router {
         dateFrom: parseWireDate(query.dateFrom),
         dateTo: parseWireDate(query.dateTo),
       });
-      res.status(200).json(result);
+      sendReport(res, result);
     }),
   );
 
@@ -92,7 +98,7 @@ export function createReportsRouter(deps: AppDeps): Router {
         dateFrom: parseWireDate(query.dateFrom),
         dateTo: parseWireDate(query.dateTo),
       });
-      res.status(200).json(result);
+      sendReport(res, result);
     }),
   );
 
@@ -107,7 +113,7 @@ export function createReportsRouter(deps: AppDeps): Router {
         dateFrom: parseWireDate(query.dateFrom),
         dateTo: parseWireDate(query.dateTo),
       });
-      res.status(200).json(result);
+      sendReport(res, result);
     }),
   );
 
@@ -124,7 +130,7 @@ export function createReportsRouter(deps: AppDeps): Router {
         dateTo: parseWireDate(query.dateTo),
         ...(skugrIds ? { skugrIds } : {}),
       });
-      res.status(200).json(result);
+      sendReport(res, result);
     }),
   );
 
@@ -141,7 +147,7 @@ export function createReportsRouter(deps: AppDeps): Router {
         dateTo: parseWireDate(query.dateTo),
         ...(skugrIds ? { skugrIds } : {}),
       });
-      res.status(200).json(result);
+      sendReport(res, result);
     }),
   );
 
@@ -156,7 +162,7 @@ export function createReportsRouter(deps: AppDeps): Router {
         dateFrom: parseWireDate(query.dateFrom),
         dateTo: parseWireDate(query.dateTo),
       });
-      res.status(200).json(result);
+      sendReport(res, result);
     }),
   );
 
@@ -173,7 +179,7 @@ export function createReportsRouter(deps: AppDeps): Router {
         dateTo: parseWireDate(query.dateTo),
         ...(excludeKonks ? { excludeKonks } : {}),
       });
-      res.status(200).json(result);
+      sendReport(res, result);
     }),
   );
 
@@ -202,7 +208,7 @@ export function createReportsRouter(deps: AppDeps): Router {
             dateTo,
             skuIds: splitCsv(query.skuIds) ?? [],
           });
-      res.status(200).json(result);
+      sendReport(res, result);
     }),
   );
 

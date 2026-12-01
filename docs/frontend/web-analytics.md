@@ -15,12 +15,12 @@ npm run dev:api
 npm run dev:web-analytics
 ```
 
-|            |                                                                       |
-| ---------- | --------------------------------------------------------------------- |
-| Port       | `5174` (`strictPort`)                                                 |
-| Env        | `VITE_API_URL` (default `http://localhost:3000`) — см. `.env.example` |
-| Demo login | `admin` / `admin`                                                     |
-| Token key  | `balloons.web-analytics.token` (отдельный от web-slices)              |
+|            |                                                                                              |
+| ---------- | -------------------------------------------------------------------------------------------- |
+| Port       | `5174` (`strictPort`)                                                                        |
+| Env        | `VITE_API_URL`, `VITE_SLICES_APP_URL` (default `http://localhost:5173`) — см. `.env.example` |
+| Demo login | `admin` / `admin`                                                                            |
+| Token key  | `balloons.web-analytics.token` (отдельный от web-slices)                                     |
 
 Live analytics: API `ANALYTICS_MONGO_URI` (Phase 7 RO). Без URI — memory seed (`air` / `sample-prod`, demo points 2026-07-14…16).
 
@@ -51,6 +51,7 @@ Comparison session: `sessionStorage` key `balloons.web-analytics.comparison` (da
 2. **Statistics drill:** overview → prod (prefetch on hover) → skugr → optional `/sku` / `/sku/range`.
 3. **Comparison:** tabs Konks | SKUs; MultiSelect вместо CSV; session restore при пустом URL.
 4. **Excel:** kind select + kind-specific form → create → poll → download / cancel. JSON textarea нет.
+5. **Cross-app:** Sales/Stock → ops `/slices?konk&day` via `VITE_SLICES_APP_URL` (`dateTo` → wire day).
 
 ## UI-паттерн
 

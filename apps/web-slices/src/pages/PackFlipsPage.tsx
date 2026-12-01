@@ -19,9 +19,7 @@ import {
   Field,
   TextInput,
   TextTextarea,
-  TableShell,
-  Th,
-  Td,
+  VirtualizedTable,
 } from '@balloons/ui';
 
 type PackFlipPreview = {
@@ -149,7 +147,10 @@ export function PackFlipsPage() {
         title="Pack-flips"
         description="Preview pack-flip range → apply (discover ≤93d, apply ≤366d)"
         actions={
-          <Link className="text-sm text-accent underline" to="/slices">
+          <Link
+            className="text-sm text-accent underline"
+            to={`/slices?konk=${encodeURIComponent(filters.konk)}&day=${encodeURIComponent(dateInputToWireDay(filters.dateTo))}`}
+          >
             ← Day slices
           </Link>
         }
@@ -209,28 +210,25 @@ export function PackFlipsPage() {
       ) : null}
 
       {hasRun && preview ? (
-        <TableShell>
-          <thead className="border-b border-surface-border bg-foreground/5">
-            <tr>
-              <Th>Product</Th>
-              <Th>Decisions</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {preview.items.length === 0 ? (
-              <tr>
-                <Td colSpan={2}>No pack-flip decisions in range</Td>
-              </tr>
-            ) : (
-              preview.items.map((item) => (
-                <tr key={item.productId} className="border-t border-surface-border/60">
-                  <Td className="font-mono text-xs">{item.productId}</Td>
-                  <Td className="font-mono text-xs">{item.decisions.length}</Td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </TableShell>
+        <VirtualizedTable
+          rows={preview.items}
+          getRowKey={(item) => item.productId}
+          emptyMessage="No pack-flip decisions in range"
+          columns={[
+            {
+              id: 'productId',
+              header: 'Product',
+              className: 'font-mono text-xs',
+              cell: (item) => item.productId,
+            },
+            {
+              id: 'decisions',
+              header: 'Decisions',
+              numeric: true,
+              cell: (item) => item.decisions.length,
+            },
+          ]}
+        />
       ) : (
         <Banner tone="info">Set filters, then run Preview (not auto-run on load).</Banner>
       )}

@@ -3,6 +3,11 @@ export { Field, TextInput, TextSelect, TextTextarea } from './primitives/Field.j
 export { Badge, type BadgeTone } from './primitives/Badge.js';
 export { Banner, type BannerTone } from './primitives/Banner.js';
 export { TableShell, Th, Td } from './primitives/TableShell.js';
+export {
+  VirtualizedTable,
+  type VirtualizedColumn,
+  type VirtualizedTableProps,
+} from './primitives/VirtualizedTable.js';
 export { PageHeader, type Crumb } from './primitives/PageHeader.js';
 export { QueryState, type QueryStateVariant } from './primitives/QueryState.js';
 export { FilterBar } from './primitives/FilterBar.js';

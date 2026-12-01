@@ -87,10 +87,28 @@ Engine unchanged: swap adapters in composition only. Also RO-read `prods` (requi
 
 ## 6. Performance notes (reads)
 
-- Prefer `sku_manufacturer_day_sales` for manufacturer pies and konk×prod sales without `skugrIds`.
+- Prefer `sku_manufacturer_day_sales` for manufacturer pies and konk×prod sales without `skugrIds` (`listByKonkProdDateRange`).
 - Months scan for stock series, skugr-filtered sales, selection pies — keep range caps.
-- Prefer secondary read preference / RO DB user for `ANALYTICS_MONGO_URI`.
+- Analytics connect uses `readPreference: secondaryPreferred`; prefer an RO DB user in `ANALYTICS_MONGO_URI`.
+- Local `SLICES_MONGO_URI` runs `ensureIndexes` on boot; live analytics uses best-effort ensure (indexes must already exist from wh).
+- GET catalog / reports set `Cache-Control: private, max-age=…` (catalog 60s, reports 30s).
 - Do not rematerialize against live from balloons before Phase 12.
+
+### p95 budgets (Phase 10)
+
+Measure with `node scripts/bench-report-p95.mjs` (memory seed always; set `ANALYTICS_MONGO_URI` + `BENCH_BASE_URL` for live/dump). Targets for default demo range ≤31d:
+
+| Route / surface                        | Target p95 |
+| -------------------------------------- | ---------- |
+| `GET /reports/sales-series` (no skugr) | ≤ 500 ms   |
+| `GET /reports/stock-series`            | ≤ 800 ms   |
+| `GET /reports/manufacturers-pie`       | ≤ 400 ms   |
+| `GET /reports/prod-konks-pie`          | ≤ 400 ms   |
+| `GET /reports/selection-pie`           | ≤ 1200 ms  |
+| `GET /reports/konk-prod-groups`        | ≤ 1000 ms  |
+| `GET /catalog/konks`, `/catalog/skus`  | ≤ 150 ms   |
+
+Materialize / `replaceDay` only on ops (local slices URI or memory) until Phase 12.
 
 ---
 

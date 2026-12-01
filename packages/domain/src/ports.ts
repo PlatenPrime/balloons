@@ -77,6 +77,13 @@ export type ManufacturerDaySalesStore = {
   /** Full replace of all prod buckets for one (konk, day). Empty rows clears the day. */
   replaceDay(konkName: string, date: Date, rows: ManufacturerDaySales[]): Promise<void>;
   listByKonkDateRange(konkName: string, from: Date, to: Date): Promise<ManufacturerDaySales[]>;
+  /** Rollup rows for one konk × prod over an inclusive date range (sales-series without skugrIds). */
+  listByKonkProdDateRange(
+    konkName: string,
+    prodName: string,
+    from: Date,
+    to: Date,
+  ): Promise<ManufacturerDaySales[]>;
   listByProdDateRange(prodName: string, from: Date, to: Date): Promise<ManufacturerDaySales[]>;
 };
 

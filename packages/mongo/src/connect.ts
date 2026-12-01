@@ -1,4 +1,9 @@
-import { MongoClient, type Db } from 'mongodb';
+import { MongoClient, type Db, type ReadPreferenceLike } from 'mongodb';
+
+export type ConnectMongoOptions = {
+  dbName?: string;
+  readPreference?: ReadPreferenceLike;
+};
 
 export type MongoHandles = {
   client: MongoClient;
@@ -6,10 +11,18 @@ export type MongoHandles = {
   close: () => Promise<void>;
 };
 
-export async function connectMongo(uri: string, dbName?: string): Promise<MongoHandles> {
-  const client = new MongoClient(uri);
+export async function connectMongo(
+  uri: string,
+  dbNameOrOptions?: string | ConnectMongoOptions,
+): Promise<MongoHandles> {
+  const options: ConnectMongoOptions =
+    typeof dbNameOrOptions === 'string' ? { dbName: dbNameOrOptions } : (dbNameOrOptions ?? {});
+
+  const client = new MongoClient(uri, {
+    ...(options.readPreference !== undefined ? { readPreference: options.readPreference } : {}),
+  });
   await client.connect();
-  const db = client.db(dbName);
+  const db = client.db(options.dbName);
   return {
     client,
     db,

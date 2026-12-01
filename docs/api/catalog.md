@@ -36,4 +36,6 @@ Read + sandbox write over `CatalogStore`. Every entity supports seed (`POST`) pl
 
 All routes require JWT. Zod DTOs: `@balloons/web-api-client`.
 
+GET list/detail responses set `Cache-Control: private, max-age=60`.
+
 Range caps: `400` with `error: range_cap_exceeded` (+ `details.kind` / `maxDays` / `actualDays`) or `invalid_date_range`.

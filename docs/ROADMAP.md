@@ -582,14 +582,14 @@ Cart/AJAX konk may set `meta.responses` → companion JSON under the pack.
 
 **Сделать:**
 
-- [ ] Индексы/запросы months + rollup как в wh; rollup-first для sales без `skugrIds`
-- [ ] Catalog/report short TTL cache или cache headers
-- [ ] Virtualized tables (invalid / discover / large catalogs)
-- [ ] Cross-app deep links (ops day ↔ analytics filters)
-- [ ] Измерить и зафиксировать p95 на ключевых report routes (`docs/modules` или CUTOVER)
-- [ ] Secondary read preference / RO user где применимо
+- [x] Индексы/запросы months + rollup как в wh; rollup-first для sales без `skugrIds`
+- [x] Catalog/report short TTL cache или cache headers
+- [x] Virtualized tables (invalid / discover / large catalogs)
+- [x] Cross-app deep links (ops day ↔ analytics filters)
+- [x] Измерить и зафиксировать p95 на ключевых report routes (`docs/modules` или CUTOVER)
+- [x] Secondary read preference / RO user где применимо
 
-**DoD:** зафиксированные p95; большие таблицы не фризят UI; materialize только local.
+**DoD:** зафиксированные p95; большие таблицы не фризят UI; materialize только local. **Закрыто.**
 
 ---
 

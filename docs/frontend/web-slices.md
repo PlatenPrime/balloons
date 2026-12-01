@@ -16,11 +16,11 @@ npm run dev:web-slices
 npm run build -w @balloons/extension   # optional: Capture via MV3
 ```
 
-| Process    | Port / env                                                               |
-| ---------- | ------------------------------------------------------------------------ |
-| api        | `3000`                                                                   |
-| web-slices | `5173` (`VITE_API_URL`, default `http://localhost:3000`)                 |
-| extension  | load unpacked `apps/extension/dist` (see [extension.md](./extension.md)) |
+| Process    | Port / env                                                                        |
+| ---------- | --------------------------------------------------------------------------------- |
+| api        | `3000`                                                                            |
+| web-slices | `5173` (`VITE_API_URL`, `VITE_ANALYTICS_APP_URL` default `http://localhost:5174`) |
+| extension  | load unpacked `apps/extension/dist` (see [extension.md](./extension.md))          |
 
 Demo login: `admin` / `admin` (JWT в `localStorage`, key `balloons.web-slices.token`).  
 Seeded demo konk: `air`. Default day на `/slices`: `2026-07-15T00:00:00.000Z`.
@@ -55,7 +55,8 @@ Seeded demo konk: `air`. Default day на `/slices`: `2026-07-15T00:00:00.000Z`.
 2. **Compensation / post-corrections:** Compensation = job `compensation.run`; post-correction = `putPoint` on slices (отдельного job kind нет).
 3. **Discover → correct:** pack-flips / band-spike / stock-band — filters in URL; expensive discover only after explicit CTA (`hasRun`); Apply/Correct after preview.
 4. **Deep-link:** invalid row → Pack-flip / Band-spike with `konk` + `productIds` + day range prefilled.
-5. **Client-ingest:** `/konks/:name` pending → **Capture** (MV3) or paste HTML → ingest → refresh pending.
+5. **Cross-app:** Day monitor → analytics `/sales` or `/stock` via `VITE_ANALYTICS_APP_URL` (wire `day` → `dateFrom`/`dateTo` YYYY-MM-DD).
+6. **Client-ingest:** `/konks/:name` pending → **Capture** (MV3) or paste HTML → ingest → refresh pending.
 
 ## Range caps
 
@@ -70,7 +71,7 @@ Client + server (`assertRangeCap` / `validateRangeCap`):
 ## UI-паттерн
 
 Fetcher (TanStack Query) → page container → view; filters in URL (draft → Apply where needed); jobs via `useSliceJobPoll`.  
-UI: shared [`@balloons/ui`](./design-system.md). One primary CTA per action group.  
+UI: shared [`@balloons/ui`](./design-system.md). Large lists (invalid/all points, discover, skus/skugrs) use `VirtualizedTable`. One primary CTA per action group.  
 Nav — app-local thin wrapper (`balloons / slices`). Ops pages via `React.lazy`.
 
 ## DoD

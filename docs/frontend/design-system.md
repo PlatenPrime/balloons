@@ -49,6 +49,7 @@ Panels are solid: `.bb-panel`. `.bb-glass` and `.bb-glass-solid` are aliases of 
 | `Metric`, `MetricStrip`                            | Summary figures                                                                        |
 | `Tabs`, `TabPanel`                                 | HeroUI tabs with the kit's `items` / `value` / `onChange`                              |
 | `TableShell`, `Th`, `Td`                           | Sticky header, row hover, optional `numeric`                                           |
+| `VirtualizedTable`                                 | Windowed rows (`@tanstack/react-virtual`) for large lists                              |
 | `PageHeader`, `QueryState`, `FilterBar`            | Page title, empty/error block, toolbar                                                 |
 | `Dialog`, `ConfirmButton`, `FormDrawer`            | Modal, destructive confirm, create/edit drawer                                         |
 | `Skeleton`, `ChartSkeleton`, `TableSkeleton`       | HeroUI skeleton                                                                        |

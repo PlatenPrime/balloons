@@ -1,6 +1,7 @@
 import { isInvalidSlicePoint, toSliceDate } from '@balloons/domain';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COLLECTIONS } from './collections.js';
+import { ensureIndexes, ensureIndexesBestEffort } from './ensureIndexes.js';
 import { FIXTURE_IDS, seedPeerKonkFixtures } from './fixtures/seedPeerKonk.js';
 import { createMongoCatalogStore } from './mongoCatalogStore.js';
 import { createMongoCatalogStoreRo } from './mongoCatalogStoreRo.js';
@@ -224,9 +225,35 @@ describe('@balloons/mongo adapters', () => {
       let rows = await sales.listByKonkDateRange('air', day, day);
       expect(rows).toHaveLength(2);
 
+      const scoped = await sales.listByKonkProdDateRange('air', 'sample-prod', day, day);
+      expect(scoped).toHaveLength(1);
+      expect(scoped[0]?.prodName).toBe('sample-prod');
+      expect(scoped[0]?.salesPcs).toBe(10);
+
       await sales.replaceDay('air', day, []);
       rows = await sales.listByKonkDateRange('air', day, day);
       expect(rows).toHaveLength(0);
+    });
+
+    it('ensureIndexes creates wh-compatible indexes idempotently', async () => {
+      const first = await ensureIndexes(mongo.db);
+      expect(first.collections).toBeGreaterThan(0);
+      expect(first.created).toBeGreaterThan(0);
+
+      const second = await ensureIndexes(mongo.db);
+      expect(second.collections).toBe(first.collections);
+
+      const monthIndexes = await mongo.db.collection(COLLECTIONS.skuSliceMonths).indexes();
+      expect(monthIndexes.some((idx) => idx.name === 'konk_product_month_uq')).toBe(true);
+      expect(monthIndexes.some((idx) => idx.name === 'konk_month')).toBe(true);
+
+      const salesIndexes = await mongo.db.collection(COLLECTIONS.skuManufacturerDaySales).indexes();
+      expect(salesIndexes.some((idx) => idx.name === 'konk_date_prod')).toBe(true);
+
+      const logs: string[] = [];
+      const bestEffort = await ensureIndexesBestEffort(mongo.db, (m) => logs.push(m));
+      expect(bestEffort).not.toBeNull();
+      expect(logs).toEqual([]);
     });
 
     it('seeds catalog and updates/deletes entities including stock bands', async () => {

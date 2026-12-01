@@ -8,6 +8,7 @@ export function createMongoManufacturerDaySalesStoreRo(db: Db): ManufacturerDayS
   const inner = createMongoManufacturerDaySalesStore(db);
   return {
     listByKonkDateRange: (...args) => inner.listByKonkDateRange(...args),
+    listByKonkProdDateRange: (...args) => inner.listByKonkProdDateRange(...args),
     listByProdDateRange: (...args) => inner.listByProdDateRange(...args),
     replaceDay: async () => banWrite('ManufacturerDaySalesStore.replaceDay'),
   };

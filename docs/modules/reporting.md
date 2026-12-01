@@ -50,7 +50,7 @@ Peer konk comparison only (never vs btrade/sharik/warehouse). Library functions 
 | `reportManufacturersPie` / `reportProdKonksPie`           | Statistics pies      |
 | `reportSelectionSkusPie`                                  | Selection + shares   |
 
-Without `skugrIds`, sales series prefers `ManufacturerDaySalesStore` rollup.
+Without `skugrIds`, sales series prefers `ManufacturerDaySalesStore.listByKonkProdDateRange` (rollup, prod-scoped).
 
 ## Excel + `excelJobs`
 

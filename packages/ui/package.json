@@ -29,6 +29,7 @@
     "@heroui/react": "^3.2.8",
     "@heroui/styles": "^3.2.8",
     "@internationalized/date": "^3.12.4",
+    "@tanstack/react-virtual": "^3.14.31",
     "recharts": "^3.3.0"
   },
   "devDependencies": {

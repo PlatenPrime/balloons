@@ -13,8 +13,9 @@ import {
   updateStockBandRequestSchema,
 } from '@balloons/web-api-client';
 import { discoverStockBand } from '@balloons/slice-engine';
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import type { AppDeps } from '../deps.js';
+import { CATALOG_CACHE_SECONDS, setPrivateCache } from '../http/cache.js';
 import { parseWireDate, toWireDate } from '../http/dates.js';
 import { asyncHandler, HttpError } from '../http/errors.js';
 import { pathParam } from '../http/params.js';
@@ -27,6 +28,11 @@ function nextSeedId(prefix: string): string {
   return `${prefix}-${seedSeq}`;
 }
 
+function sendCatalog(res: Response, body: unknown): void {
+  setPrivateCache(res, CATALOG_CACHE_SECONDS);
+  res.status(200).json(body);
+}
+
 export function createCatalogRouter(deps: AppDeps): Router {
   const router = Router();
 
@@ -34,7 +40,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
     '/catalog/konks',
     asyncHandler(async (_req, res) => {
       const items = await deps.catalog.listKonks();
-      res.status(200).json({ items });
+      sendCatalog(res, { items });
     }),
   );
 
@@ -43,7 +49,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
     asyncHandler(async (req, res) => {
       const item = await deps.catalog.getKonkByName(pathParam(req, 'name'));
       if (!item) throw new HttpError(404, 'konk_not_found');
-      res.status(200).json(item);
+      sendCatalog(res, item);
     }),
   );
 
@@ -88,7 +94,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
     '/catalog/prods',
     asyncHandler(async (_req, res) => {
       const items = await deps.catalog.listProds();
-      res.status(200).json({ items });
+      sendCatalog(res, { items });
     }),
   );
 
@@ -97,7 +103,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
     asyncHandler(async (req, res) => {
       const item = await deps.catalog.getProdByName(pathParam(req, 'name'));
       if (!item) throw new HttpError(404, 'prod_not_found');
-      res.status(200).json(item);
+      sendCatalog(res, item);
     }),
   );
 
@@ -147,7 +153,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
       const items = await deps.catalog.listSkus(
         Object.keys(filter).length > 0 ? filter : undefined,
       );
-      res.status(200).json({ items });
+      sendCatalog(res, { items });
     }),
   );
 
@@ -156,7 +162,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
     asyncHandler(async (req, res) => {
       const item = await deps.catalog.getSkuById(pathParam(req, 'id'));
       if (!item) throw new HttpError(404, 'sku_not_found');
-      res.status(200).json(item);
+      sendCatalog(res, item);
     }),
   );
 
@@ -211,7 +217,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
       const items = await deps.catalog.listSkugrs(
         Object.keys(filter).length > 0 ? filter : undefined,
       );
-      res.status(200).json({ items });
+      sendCatalog(res, { items });
     }),
   );
 
@@ -220,7 +226,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
     asyncHandler(async (req, res) => {
       const item = await deps.catalog.getSkugrById(pathParam(req, 'id'));
       if (!item) throw new HttpError(404, 'skugr_not_found');
-      res.status(200).json(item);
+      sendCatalog(res, item);
     }),
   );
 
@@ -268,7 +274,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
       const filter =
         typeof req.query.konkName === 'string' ? { konkName: req.query.konkName } : undefined;
       const items = await deps.catalog.listStockBands(filter);
-      res.status(200).json({ items });
+      sendCatalog(res, { items });
     }),
   );
 
@@ -323,7 +329,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
     asyncHandler(async (req, res) => {
       const item = await deps.catalog.getStockBandById(pathParam(req, 'id'));
       if (!item) throw new HttpError(404, 'stock_band_not_found');
-      res.status(200).json(item);
+      sendCatalog(res, item);
     }),
   );
 

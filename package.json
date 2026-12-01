@@ -24,7 +24,8 @@
     "dev:api": "npm run dev -w @balloons/api",
     "dev:web-slices": "npm run dev -w @balloons/web-slices",
     "dev:web-analytics": "npm run dev -w @balloons/web-analytics",
-    "dev:extension": "npm run dev -w @balloons/extension"
+    "dev:extension": "npm run dev -w @balloons/extension",
+    "bench:report-p95": "node scripts/bench-report-p95.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

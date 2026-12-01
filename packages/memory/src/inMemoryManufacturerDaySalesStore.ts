@@ -47,6 +47,20 @@ export function createInMemoryManufacturerDaySalesStore(): ManufacturerDaySalesS
       return out;
     },
 
+    async listByKonkProdDateRange(konkName, prodName, from, to) {
+      const fromMs = toSliceDate(from).getTime();
+      const toMs = toSliceDate(to).getTime();
+      const out: ManufacturerDaySales[] = [];
+      for (const row of rows.values()) {
+        if (row.konkName !== konkName || row.prodName !== prodName) continue;
+        const t = row.date.getTime();
+        if (t < fromMs || t > toMs) continue;
+        out.push(row);
+      }
+      out.sort((a, b) => a.date.getTime() - b.date.getTime());
+      return out;
+    },
+
     async listByProdDateRange(prodName, from, to) {
       const fromMs = toSliceDate(from).getTime();
       const toMs = toSliceDate(to).getTime();

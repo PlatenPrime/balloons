@@ -19,9 +19,7 @@ import {
   Field,
   TextInput,
   TextTextarea,
-  TableShell,
-  Th,
-  Td,
+  VirtualizedTable,
 } from '@balloons/ui';
 
 type DiscoverItem = {
@@ -172,7 +170,10 @@ export function BandSpikePage() {
         title="Band-spike"
         description="Discover spikes (≤93d) → correct (≤31d post-correct)"
         actions={
-          <Link className="text-sm text-accent underline" to="/slices">
+          <Link
+            className="text-sm text-accent underline"
+            to={`/slices?konk=${encodeURIComponent(filters.konk)}&day=${encodeURIComponent(dateInputToWireDay(filters.dateTo))}`}
+          >
             ← Day slices
           </Link>
         }
@@ -244,36 +245,38 @@ export function BandSpikePage() {
       {correctSummary ? <Banner tone="success">{correctSummary}</Banner> : null}
 
       {hasRun && discover ? (
-        <TableShell>
-          <thead className="border-b border-surface-border bg-foreground/5">
-            <tr>
-              <Th>Product</Th>
-              <Th>Runs</Th>
-              <Th>Peak</Th>
-              <Th />
-            </tr>
-          </thead>
-          <tbody>
-            {discover.items.length === 0 ? (
-              <tr>
-                <Td colSpan={4}>No spikes found</Td>
-              </tr>
-            ) : (
-              discover.items.map((item) => (
-                <tr key={item.productId} className="border-t border-surface-border/60">
-                  <Td className="font-mono text-xs">{item.productId}</Td>
-                  <Td>{item.runs.length}</Td>
-                  <Td className="font-mono">
-                    {item.runs.map((r) => r.peakStock).join(', ') || '—'}
-                  </Td>
-                  <Td>
-                    <Button onClick={() => setSelectedProductId(item.productId)}>Select</Button>
-                  </Td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </TableShell>
+        <VirtualizedTable
+          rows={discover.items}
+          getRowKey={(item) => item.productId}
+          emptyMessage="No spikes found"
+          columns={[
+            {
+              id: 'productId',
+              header: 'Product',
+              className: 'font-mono text-xs',
+              cell: (item) => item.productId,
+            },
+            {
+              id: 'runs',
+              header: 'Runs',
+              numeric: true,
+              cell: (item) => item.runs.length,
+            },
+            {
+              id: 'peak',
+              header: 'Peak',
+              className: 'font-mono',
+              cell: (item) => item.runs.map((r) => r.peakStock).join(', ') || '—',
+            },
+            {
+              id: 'select',
+              header: '',
+              cell: (item) => (
+                <Button onClick={() => setSelectedProductId(item.productId)}>Select</Button>
+              ),
+            },
+          ]}
+        />
       ) : (
         <Banner tone="info">Set filters, then Discover (not auto-run on load).</Banner>
       )}

@@ -36,6 +36,20 @@ export function createMongoManufacturerDaySalesStore(db: Db): ManufacturerDaySal
       return docs.map(mapManufacturerDaySales);
     },
 
+    async listByKonkProdDateRange(konkName, prodName, from, to) {
+      const fromDay = toSliceDate(from);
+      const toDay = toSliceDate(to);
+      const docs = await col
+        .find({
+          konkName,
+          prodName,
+          date: { $gte: fromDay, $lte: toDay },
+        })
+        .sort({ date: 1 })
+        .toArray();
+      return docs.map(mapManufacturerDaySales);
+    },
+
     async listByProdDateRange(prodName, from, to) {
       const fromDay = toSliceDate(from);
       const toDay = toSliceDate(to);

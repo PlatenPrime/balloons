@@ -6,6 +6,7 @@ import { api } from '../api/client.js';
 import { ApplyFiltersButton, ReportRangeFilters } from '../components/ReportFilters.js';
 import { reportsQueryOptions } from '../lib/queryDefaults.js';
 import { buildSeriesQuery, readSalesSeries } from '../lib/reportSeries.js';
+import { buildSlicesDayHref } from '../lib/siblingApp.js';
 import { parseReportRangeSearch, writeReportRangeSearch } from '../lib/urlSearch.js';
 import { useSyncedDraft } from '../lib/useSyncedDraft.js';
 
@@ -28,11 +29,25 @@ export function SalesPage() {
         title="Sales series"
         description="Konk + prod rollup (optional skugr filter)"
         actions={
-          <ApplyFiltersButton
-            onClick={() => {
-              setSearchParams(writeReportRangeSearch(draft));
-            }}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              className="text-sm text-accent underline"
+              href={buildSlicesDayHref({
+                konk: applied.konk,
+                dateFrom: applied.dateFrom,
+                dateTo: applied.dateTo,
+              })}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Ops day →
+            </a>
+            <ApplyFiltersButton
+              onClick={() => {
+                setSearchParams(writeReportRangeSearch(draft));
+              }}
+            />
+          </div>
         }
       />
 

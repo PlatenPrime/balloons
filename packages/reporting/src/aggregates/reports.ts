@@ -270,14 +270,14 @@ export async function reportKonkProdSalesSeries(params: {
     return { days, summary };
   }
 
-  const rollup = await params.sales.listByKonkDateRange(
+  const rollup = await params.sales.listByKonkProdDateRange(
     params.konk,
+    params.prod,
     params.dateFrom,
     params.dateTo,
   );
   const byDate = new Map<string, { salesPcs: number; salesUah: number }>();
   for (const row of rollup) {
-    if (row.prodName !== params.prod) continue;
     const key = toSliceDate(row.date).toISOString().slice(0, 10);
     const cur = byDate.get(key) ?? { salesPcs: 0, salesUah: 0 };
     cur.salesPcs += row.salesPcs;

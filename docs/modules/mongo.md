@@ -16,7 +16,8 @@ See [CUTOVER.md](../CUTOVER.md).
 
 ## API
 
-- `connectMongo(uri)` → `{ client, db, close }`
+- `connectMongo(uri, options?)` → `{ client, db, close }` — options: `dbName`, `readPreference` (analytics uses `secondaryPreferred`)
+- `ensureIndexes(db)` / `ensureIndexesBestEffort(db)` — wh-compatible indexes (slices RW always; analytics best-effort)
 - `createMongoCatalogStore(db)` / `createMongoCatalogStoreRo(db)`
 - `createMongoSliceStore(db, { onSliceStockMutated? })` / `createMongoSliceStoreRo(db)`
 - `createMongoManufacturerDaySalesStore(db)` / `createMongoManufacturerDaySalesStoreRo(db)`
@@ -24,6 +25,20 @@ See [CUTOVER.md](../CUTOVER.md).
 - Month helpers: `toSliceMonthDate`, `toSliceMonthDayKey` (wh-compatible)
 
 RO write attempts throw `AnalyticsWriteBannedError`.
+
+## Indexes (wh-compatible)
+
+| Collection                   | Keys                                                       |
+| ---------------------------- | ---------------------------------------------------------- |
+| `sku_slice_months`           | unique `(konkName, productId, month)`; `(konkName, month)` |
+| `sku_manufacturer_day_sales` | `(konkName, date, prodName)`; `(prodName, date, konkName)` |
+| `sku_slice_day_metas`        | unique `(konkName, date)`                                  |
+| `konks` / `prods`            | unique `name`                                              |
+| `skus`                       | unique `productId`; `(konkName, isInvalid)`                |
+| `skugrs`                     | `(konkName, isSliced)`                                     |
+| `sku_stock_bands`            | `konk.name`                                                |
+
+Sales without `skugrIds` uses `listByKonkProdDateRange` (prod pushed into the Mongo filter).
 
 ## Points layout
 

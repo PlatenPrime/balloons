@@ -18,3 +18,5 @@ JSON aggregates from `@balloons/reporting`. Query params; dates as wire ISO / `Y
 | `GET`  | `/reports/selection-pie`     | `dateFrom`, `dateTo`, `skuIds` **or** `selectAll=true` |
 
 CSV multi-values: comma-separated (`skugrIds`, `excludeKonks`, `skuIds`).
+
+All GET responses set `Cache-Control: private, max-age=30`. Sales without `skugrIds` uses manufacturer rollup (`listByKonkProdDateRange`).

@@ -84,7 +84,10 @@ export function JobsPage() {
         title="Slice jobs"
         description="Poll & cancel slice / compensation / stock-band jobs"
         actions={
-          <Link className="text-sm text-accent underline" to="/slices">
+          <Link
+            className="text-sm text-accent underline"
+            to={filters.konk ? `/slices?konk=${encodeURIComponent(filters.konk)}` : '/slices'}
+          >
             ← Day slices
           </Link>
         }

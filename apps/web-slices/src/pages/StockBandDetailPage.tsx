@@ -22,9 +22,7 @@ import {
   Field,
   TextInput,
   TextTextarea,
-  TableShell,
-  Th,
-  Td,
+  VirtualizedTable,
 } from '@balloons/ui';
 
 type DiscoverItem = {
@@ -298,37 +296,37 @@ export function StockBandDetailPage() {
           </Banner>
         ) : null}
         {hasRun ? (
-          <TableShell>
-            <thead className="border-b border-surface-border bg-foreground/5">
-              <tr>
-                <Th>Product</Th>
-                <Th>Runs</Th>
-                <Th>Peak</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {discoverItems.length === 0 ? (
-                <tr>
-                  <Td colSpan={3}>No discover hits</Td>
-                </tr>
-              ) : (
-                discoverItems.map((item) => (
-                  <tr key={item.productId} className="border-t border-surface-border/60">
-                    <Td className="font-mono text-xs">{item.productId}</Td>
-                    <Td>{item.runs?.length ?? '—'}</Td>
-                    <Td className="font-mono">
-                      {item.runs
-                        ?.map((r) => r.peakStock)
-                        .filter((n) => n !== undefined)
-                        .join(', ') ||
-                        item.peakStock ||
-                        '—'}
-                    </Td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </TableShell>
+          <VirtualizedTable
+            rows={discoverItems}
+            getRowKey={(item) => item.productId}
+            emptyMessage="No discover hits"
+            columns={[
+              {
+                id: 'productId',
+                header: 'Product',
+                className: 'font-mono text-xs',
+                cell: (item) => item.productId,
+              },
+              {
+                id: 'runs',
+                header: 'Runs',
+                numeric: true,
+                cell: (item) => item.runs?.length ?? '—',
+              },
+              {
+                id: 'peak',
+                header: 'Peak',
+                className: 'font-mono',
+                cell: (item) =>
+                  item.runs
+                    ?.map((r) => r.peakStock)
+                    .filter((n) => n !== undefined)
+                    .join(', ') ||
+                  item.peakStock ||
+                  '—',
+              },
+            ]}
+          />
         ) : (
           <Banner tone="info">Apply filters, then Discover (not auto-run on load).</Banner>
         )}

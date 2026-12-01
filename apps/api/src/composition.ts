@@ -14,6 +14,8 @@ import {
   createMongoManufacturerDaySalesStoreRo,
   createMongoSliceStore,
   createMongoSliceStoreRo,
+  ensureIndexes,
+  ensureIndexesBestEffort,
   type MongoHandles,
 } from '@balloons/mongo';
 import {
@@ -59,6 +61,7 @@ async function createOpsStores(params: {
 }): Promise<{ stores: StoreTrio; handles: MongoHandles | null }> {
   if (params.slicesMongoUri) {
     const handles = await connectMongo(params.slicesMongoUri);
+    await ensureIndexes(handles.db);
     const catalog = createMongoCatalogStore(handles.db);
     const sales = createMongoManufacturerDaySalesStore(handles.db);
     const slices = createMongoSliceStore(handles.db, {
@@ -92,7 +95,10 @@ async function createAnalyticsStores(params: {
   ops: StoreTrio;
 }): Promise<{ stores: StoreTrio; handles: MongoHandles | null }> {
   if (params.analyticsMongoUri) {
-    const handles = await connectMongo(params.analyticsMongoUri);
+    const handles = await connectMongo(params.analyticsMongoUri, {
+      readPreference: 'secondaryPreferred',
+    });
+    await ensureIndexesBestEffort(handles.db);
     return {
       stores: {
         catalog: createMongoCatalogStoreRo(handles.db),

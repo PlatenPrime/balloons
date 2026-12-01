@@ -7,6 +7,7 @@ import { KonkNameSelect } from '../components/KonkNameSelect.js';
 import { useSliceJobPoll } from '../hooks/useSliceJobPoll.js';
 import { formatApiError } from '../lib/apiError.js';
 import { filterInvalidDayPoints, isInvalidSlicePoint } from '../lib/invalidPoints.js';
+import { buildAnalyticsReportHref } from '../lib/siblingApp.js';
 import {
   buildCorrectionsHref,
   dateInputToWireDay,
@@ -26,9 +27,7 @@ import {
   MetricStrip,
   Tabs,
   TextInput,
-  TableShell,
-  Th,
-  Td,
+  VirtualizedTable,
   toast,
 } from '@balloons/ui';
 
@@ -149,6 +148,22 @@ export function SlicesPage() {
             >
               Jobs →
             </Link>
+            <a
+              className="text-sm text-accent underline"
+              href={buildAnalyticsReportHref({ konk, day })}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Analytics sales →
+            </a>
+            <a
+              className="text-sm text-accent underline"
+              href={buildAnalyticsReportHref({ konk, day, path: '/stock' })}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Analytics stock →
+            </a>
           </div>
         }
       />
@@ -243,69 +258,84 @@ export function SlicesPage() {
           variant="table"
           onRetry={() => void pointsQuery.refetch()}
         >
-          <TableShell>
-            <thead className="border-b border-surface-border bg-foreground/5">
-              <tr>
-                <Th>Product</Th>
-                <Th>Stock</Th>
-                <Th>Price</Th>
-                <Th>Invalid</Th>
-                <Th />
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((row) => {
-                const invalid = isInvalidSlicePoint(row.point);
-                return (
-                  <tr
-                    key={row.productId}
-                    className={`border-t border-surface-border/60 ${invalid ? 'bg-red-50/40' : ''}`}
-                  >
-                    <Td className="font-mono text-xs">{row.productId}</Td>
-                    <Td className="font-mono">{row.point.stock}</Td>
-                    <Td className="font-mono">{row.point.price}</Td>
-                    <Td>{String(invalid)}</Td>
-                    <Td>
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          onClick={() => {
-                            setEditProductId(row.productId);
-                            setEditStock(String(row.point.stock));
-                            setEditPrice(String(row.point.price));
-                            setEditOpen(true);
-                          }}
-                        >
-                          Edit
-                        </Button>
-                        <Link
-                          className="text-xs text-accent underline"
-                          to={buildCorrectionsHref('/pack-flips', {
-                            konk,
-                            productIds: row.productId,
-                            dateFrom: day,
-                            dateTo: day,
-                          })}
-                        >
-                          Pack-flip
-                        </Link>
-                        <Link
-                          className="text-xs text-accent underline"
-                          to={buildCorrectionsHref('/band-spike', {
-                            konk,
-                            productIds: row.productId,
-                            dateFrom: day,
-                            dateTo: day,
-                          })}
-                        >
-                          Band-spike
-                        </Link>
-                      </div>
-                    </Td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </TableShell>
+          <VirtualizedTable
+            rows={points}
+            getRowKey={(row) => row.productId}
+            emptyMessage={pointTab === 'invalid' ? 'No invalid points' : 'No points'}
+            rowClassName={(row) =>
+              isInvalidSlicePoint(row.point) ? 'bg-red-50/40 dark:bg-red-950/30' : undefined
+            }
+            columns={[
+              {
+                id: 'productId',
+                header: 'Product',
+                width: '1.4fr',
+                className: 'font-mono text-xs',
+                cell: (row) => row.productId,
+              },
+              {
+                id: 'stock',
+                header: 'Stock',
+                width: '0.7fr',
+                numeric: true,
+                cell: (row) => row.point.stock,
+              },
+              {
+                id: 'price',
+                header: 'Price',
+                width: '0.7fr',
+                numeric: true,
+                cell: (row) => row.point.price,
+              },
+              {
+                id: 'invalid',
+                header: 'Invalid',
+                width: '0.6fr',
+                cell: (row) => String(isInvalidSlicePoint(row.point)),
+              },
+              {
+                id: 'actions',
+                header: '',
+                width: '1.6fr',
+                cell: (row) => (
+                  <div className="flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
+                    <Button
+                      onClick={() => {
+                        setEditProductId(row.productId);
+                        setEditStock(String(row.point.stock));
+                        setEditPrice(String(row.point.price));
+                        setEditOpen(true);
+                      }}
+                    >
+                      Edit
+                    </Button>
+                    <Link
+                      className="text-xs text-accent underline"
+                      to={buildCorrectionsHref('/pack-flips', {
+                        konk,
+                        productIds: row.productId,
+                        dateFrom: day,
+                        dateTo: day,
+                      })}
+                    >
+                      Pack-flip
+                    </Link>
+                    <Link
+                      className="text-xs text-accent underline"
+                      to={buildCorrectionsHref('/band-spike', {
+                        konk,
+                        productIds: row.productId,
+                        dateFrom: day,
+                        dateTo: day,
+                      })}
+                    >
+                      Band-spike
+                    </Link>
+                  </div>
+                ),
+              },
+            ]}
+          />
         </QueryState>
       </section>
 

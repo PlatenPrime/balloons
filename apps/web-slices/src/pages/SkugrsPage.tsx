@@ -14,9 +14,7 @@ import {
   FormDrawer,
   TextInput,
   TextSelect,
-  TableShell,
-  Th,
-  Td,
+  VirtualizedTable,
 } from '@balloons/ui';
 import {
   parseCatalogListSearch,
@@ -114,36 +112,46 @@ export function SkugrsPage() {
         onRetry={() => void listQuery.refetch()}
       >
         {listQuery.data ? (
-          <TableShell>
-            <thead className="border-b border-surface-border bg-foreground/5">
-              <tr>
-                <Th>Id</Th>
-                <Th>Konk</Th>
-                <Th>Prod</Th>
-                <Th>Title</Th>
-                <Th>Sliced</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {listQuery.data.items.map((row) => (
-                <tr
-                  key={row.id}
-                  className="cursor-pointer border-t border-surface-border/60 hover:bg-accent/5"
-                  onClick={() => void navigate(`/skugrs/${row.id}`)}
-                >
-                  <Td className="font-mono text-xs">
-                    <Link to={`/skugrs/${row.id}`} className="underline">
-                      {row.id}
-                    </Link>
-                  </Td>
-                  <Td className="font-mono text-xs">{row.konkName}</Td>
-                  <Td className="font-mono text-xs">{row.prodName}</Td>
-                  <Td>{row.title}</Td>
-                  <Td>{String(row.isSliced)}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </TableShell>
+          <VirtualizedTable
+            rows={listQuery.data.items}
+            getRowKey={(row) => row.id}
+            emptyMessage="No skugrs match filters"
+            onRowClick={(row) => void navigate(`/skugrs/${row.id}`)}
+            columns={[
+              {
+                id: 'id',
+                header: 'Id',
+                className: 'font-mono text-xs',
+                cell: (row) => (
+                  <Link
+                    to={`/skugrs/${row.id}`}
+                    className="underline"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {row.id}
+                  </Link>
+                ),
+              },
+              {
+                id: 'konk',
+                header: 'Konk',
+                className: 'font-mono text-xs',
+                cell: (row) => row.konkName,
+              },
+              {
+                id: 'prod',
+                header: 'Prod',
+                className: 'font-mono text-xs',
+                cell: (row) => row.prodName,
+              },
+              { id: 'title', header: 'Title', cell: (row) => row.title },
+              {
+                id: 'sliced',
+                header: 'Sliced',
+                cell: (row) => String(row.isSliced),
+              },
+            ]}
+          />
         ) : null}
       </QueryState>
 
