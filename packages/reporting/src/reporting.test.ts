@@ -19,9 +19,9 @@ import {
 
 const fixturesRoot = join(dirname(fileURLToPath(import.meta.url)), '../../../fixtures/pages');
 
-async function waitFor(check: () => boolean, timeoutMs = 4000): Promise<void> {
+async function waitFor(check: () => Promise<boolean> | boolean, timeoutMs = 4000): Promise<void> {
   const start = Date.now();
-  while (!check()) {
+  while (!(await check())) {
     if (Date.now() - start > timeoutMs) throw new Error('timeout');
     await new Promise((r) => setTimeout(r, 10));
   }
@@ -138,9 +138,10 @@ describe('@balloons/reporting', () => {
       catalog: world.catalog,
       slices: world.slices,
       useInProcessBuild: true,
+      pollIntervalMs: 20,
     });
 
-    const job = queue.create({
+    const job = await queue.create({
       kind: 'sku-one-sales',
       params: {
         skuId: world.sku.id,
@@ -149,10 +150,11 @@ describe('@balloons/reporting', () => {
       },
     });
 
-    await waitFor(() => queue.poll(job.id)?.status === 'ready');
-    const file = queue.getFile(job.id);
+    await waitFor(async () => (await queue.poll(job.id))?.status === 'ready');
+    const file = await queue.getFile(job.id);
     expect(file?.filename).toContain('sku-one-sales');
     expect(file!.buffer.byteLength).toBeGreaterThan(100);
+    queue.stop();
   });
 
   it('excel build runs inside worker_threads', async () => {
@@ -215,6 +217,7 @@ describe('@balloons/reporting', () => {
     const excel = createExcelJobQueue({
       catalog: world.catalog,
       slices: world.slices,
+      pollIntervalMs: 20,
       build: async () => {
         excelStarted = true;
         await new Promise((r) => setTimeout(r, 50));
@@ -235,25 +238,30 @@ describe('@balloons/reporting', () => {
         getSkugrPageHtml: (konk, url) => baseSource.getSkugrPageHtml(konk, url),
       },
       delay: noOpDelay,
+      pollIntervalMs: 20,
     });
 
-    const eJob = excel.create({
+    const eJob = await excel.create({
       kind: 'sku-catalog-invalid',
       params: { konk: '_sample' },
     });
-    const sJob = slice.create({
+    const sJob = await slice.create({
       kind: 'slice.run',
       konk: '_sample',
       day: new Date('2026-07-16T00:00:00.000Z'),
     });
 
     await waitFor(
-      () => excel.poll(eJob.id)?.status === 'ready' && slice.poll(sJob.id)?.status === 'completed',
+      async () =>
+        (await excel.poll(eJob.id))?.status === 'ready' &&
+        (await slice.poll(sJob.id))?.status === 'completed',
     );
 
     expect(excelStarted).toBe(true);
     expect(sliceStarted).toBe(true);
-    expect(excel.poll(eJob.id)?.status).toBe('ready');
-    expect(slice.poll(sJob.id)?.status).toBe('completed');
+    expect((await excel.poll(eJob.id))?.status).toBe('ready');
+    expect((await slice.poll(sJob.id))?.status).toBe('completed');
+    excel.stop();
+    slice.stop();
   });
 });

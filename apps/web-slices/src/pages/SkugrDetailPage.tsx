@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { KonkNameSelect } from '../components/KonkNameSelect.js';
 import { ProdNameSelect } from '../components/ProdNameSelect.js';
+import { SkugrFillPanel } from '../features/skugr-fill/SkugrFillPanel.js';
 import { formatApiError } from '../lib/apiError.js';
 import {
   PageHeader,
@@ -170,6 +171,9 @@ export function SkugrDetailPage() {
           </section>
         ) : null}
       </QueryState>
+      {query.data ? (
+        <SkugrFillPanel skugrId={query.data.id} konkName={konkName} sourceUrl={url} />
+      ) : null}
     </div>
   );
 }

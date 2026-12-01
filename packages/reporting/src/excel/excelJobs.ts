@@ -1,4 +1,13 @@
-import type { CatalogStore, SliceStore } from '@balloons/domain';
+import {
+  createInMemoryJobLeaseStore,
+  DEFAULT_JOB_LEASE_MS,
+  type CatalogStore,
+  type JobLeaseStore,
+  type LeasedJobDoc,
+  type Notifier,
+  type SliceStore,
+} from '@balloons/domain';
+import { randomUUID } from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import { buildExcelFromSnapshot, type ExcelBuildResult } from './builders.js';
 import { isExcelSkuKind, type ExcelSkuKind } from './kinds.js';
@@ -23,6 +32,10 @@ export type ExcelJob = {
   error?: string;
 };
 
+type ExcelJobDoc = LeasedJobDoc<ExcelJobStatus, ExcelJobPayload> & {
+  kind: ExcelSkuKind;
+};
+
 export type ExcelJobQueueDeps = {
   catalog: CatalogStore;
   slices: SliceStore;
@@ -34,14 +47,20 @@ export type ExcelJobQueueDeps = {
   /** Force in-process build even without custom `build` (tests). */
   useInProcessBuild?: boolean;
   workerUrl?: URL;
+  jobStore?: JobLeaseStore<ExcelJobDoc>;
+  instanceId?: string;
+  leaseMs?: number;
+  pollIntervalMs?: number;
+  notifier?: Notifier;
 };
 
 export type ExcelJobQueue = {
-  create(payload: ExcelJobPayload): ExcelJob;
-  poll(id: string): ExcelJob | null;
-  cancel(id: string): boolean;
-  list(): ExcelJob[];
-  getFile(id: string): { filename: string; buffer: Buffer } | null;
+  create(payload: ExcelJobPayload): Promise<ExcelJob>;
+  poll(id: string): Promise<ExcelJob | null>;
+  cancel(id: string): Promise<boolean>;
+  list(): Promise<ExcelJob[]>;
+  getFile(id: string): Promise<{ filename: string; buffer: Buffer } | null>;
+  stop(): void;
 };
 
 let jobSeq = 0;
@@ -53,6 +72,21 @@ function nextJobId(): string {
 
 function defaultWorkerUrl(): URL {
   return new URL('./excelJobWorker.js', import.meta.url);
+}
+
+function toPublic(job: ExcelJobDoc): ExcelJob {
+  const out: ExcelJob = {
+    id: job.id,
+    kind: job.kind,
+    status: job.status,
+    createdAt: job.createdAt,
+    updatedAt: job.updatedAt,
+    payload: job.payload,
+  };
+  if (job.filename !== undefined) out.filename = job.filename;
+  if (job.buffer !== undefined) out.buffer = job.buffer;
+  if (job.error !== undefined) out.error = job.error;
+  return out;
 }
 
 async function runInWorker(
@@ -86,24 +120,35 @@ async function runInWorker(
 }
 
 /**
- * In-process FIFO excel queue. Build runs in worker_threads by default
- * so planning stays independent from sliceJobs on the main thread.
+ * Lease-backed excel queue. Build runs in worker_threads by default.
+ * Share `jobStore` across instances for multi-instance claim/reclaim.
  */
 export function createExcelJobQueue(deps: ExcelJobQueueDeps): ExcelJobQueue {
-  const jobs = new Map<string, ExcelJob>();
-  const queue: string[] = [];
+  const store =
+    deps.jobStore ??
+    createInMemoryJobLeaseStore<ExcelJobDoc>({
+      runningStatus: 'running',
+      reclaimStatuses: ['running'],
+    });
+  const instanceId = deps.instanceId ?? `excel-${randomUUID()}`;
+  const leaseMs = deps.leaseMs ?? DEFAULT_JOB_LEASE_MS;
+  const pollIntervalMs = deps.pollIntervalMs ?? 100;
+  const notifier = deps.notifier;
   const workers = new Map<string, Worker>();
-  let pumping = false;
   const workerUrl = deps.workerUrl ?? defaultWorkerUrl();
+  let pumping = false;
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
 
-  function touch(job: ExcelJob, patch: Partial<ExcelJob>): ExcelJob {
-    const next: ExcelJob = {
-      ...job,
-      ...patch,
-      updatedAt: new Date(),
-    };
-    jobs.set(job.id, next);
-    return next;
+  async function notifyTerminal(job: ExcelJobDoc, status: ExcelJobStatus): Promise<void> {
+    if (!notifier) return;
+    if (status !== 'ready' && status !== 'failed' && status !== 'cancelled') return;
+    const detail = job.error ? ` error=${job.error}` : '';
+    try {
+      await notifier.notify(`excel-job ${job.id} ${job.kind} → ${status}${detail}`);
+    } catch {
+      // never fail the job on notify errors
+    }
   }
 
   async function buildJob(payload: ExcelJobPayload): Promise<ExcelBuildResult> {
@@ -119,7 +164,6 @@ export function createExcelJobQueue(deps: ExcelJobQueueDeps): ExcelJobQueue {
     if (deps.useInProcessBuild) {
       return buildExcelFromSnapshot(payload.kind, payload.params, snapshot);
     }
-    // Prefer compiled worker next to this module; fall back to in-process if missing (vitest src).
     try {
       return await runInWorker(workerUrl, payload.kind, payload.params, snapshot);
     } catch (err) {
@@ -131,89 +175,151 @@ export function createExcelJobQueue(deps: ExcelJobQueueDeps): ExcelJobQueue {
     }
   }
 
-  async function runJob(job: ExcelJob): Promise<void> {
-    touch(job, { status: 'running' });
+  async function runJob(job: ExcelJobDoc): Promise<void> {
+    const heartbeat = setInterval(
+      () => {
+        void store.heartbeat({ id: job.id, instanceId, leaseMs });
+      },
+      Math.max(50, Math.floor(leaseMs / 3)),
+    );
+
     try {
       const result = await buildJob(job.payload);
-      const current = jobs.get(job.id);
-      if (current?.status === 'cancelled') return;
-      touch(job, {
-        status: 'ready',
-        filename: result.filename,
-        buffer: result.buffer,
+      const current = await store.get(job.id);
+      if (current?.status === 'cancelled') {
+        await notifyTerminal({ ...job, status: 'cancelled', error: 'cancelled' }, 'cancelled');
+        return;
+      }
+      await store.patch({
+        id: job.id,
+        instanceId,
+        patch: {
+          status: 'ready',
+          filename: result.filename,
+          buffer: result.buffer,
+          leaseOwner: null,
+          leaseExpiresAt: null,
+        },
       });
+      await notifyTerminal(
+        { ...job, status: 'ready', filename: result.filename, buffer: result.buffer },
+        'ready',
+      );
     } catch (err) {
-      const current = jobs.get(job.id);
-      if (current?.status === 'cancelled') return;
-      touch(job, {
-        status: 'failed',
-        error: err instanceof Error ? err.message : String(err),
+      const current = await store.get(job.id);
+      if (current?.status === 'cancelled') {
+        await notifyTerminal({ ...job, status: 'cancelled', error: 'cancelled' }, 'cancelled');
+        return;
+      }
+      const error = err instanceof Error ? err.message : String(err);
+      await store.patch({
+        id: job.id,
+        instanceId,
+        patch: {
+          status: 'failed',
+          error,
+          leaseOwner: null,
+          leaseExpiresAt: null,
+        },
       });
+      await notifyTerminal({ ...job, status: 'failed', error }, 'failed');
     } finally {
+      clearInterval(heartbeat);
       workers.delete(job.id);
     }
+  }
+
+  async function pumpOnce(): Promise<boolean> {
+    if (stopped) return false;
+    const claimed = await store.claim({ instanceId, leaseMs });
+    if (!claimed) return false;
+    await runJob(claimed);
+    return true;
   }
 
   async function pump(): Promise<void> {
     if (pumping) return;
     pumping = true;
     try {
-      while (queue.length > 0) {
-        const id = queue.shift()!;
-        const job = jobs.get(id);
-        if (!job || job.status !== 'queued') continue;
-        await runJob(job);
+      while (!stopped) {
+        const worked = await pumpOnce();
+        if (!worked) break;
       }
     } finally {
       pumping = false;
+      schedulePoll();
     }
   }
 
+  function schedulePoll(): void {
+    if (stopped || timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      void pump();
+    }, pollIntervalMs);
+  }
+
+  schedulePoll();
+
   return {
-    create(payload) {
+    async create(payload) {
       if (!isExcelSkuKind(payload.kind)) {
         throw new Error(`Unsupported excel kind: ${payload.kind}`);
       }
       const now = new Date();
-      const job: ExcelJob = {
+      const job: ExcelJobDoc = {
         id: nextJobId(),
         kind: payload.kind,
         status: 'queued',
         createdAt: now,
         updatedAt: now,
         payload,
+        leaseOwner: null,
+        leaseExpiresAt: null,
       };
-      jobs.set(job.id, job);
-      queue.push(job.id);
+      const stored = await store.insert(job);
       void pump();
-      return job;
+      return toPublic(stored);
     },
-    poll(id) {
-      return jobs.get(id) ?? null;
+    async poll(id) {
+      const job = await store.get(id);
+      return job ? toPublic(job) : null;
     },
-    cancel(id) {
-      const job = jobs.get(id);
+    async cancel(id) {
+      const job = await store.get(id);
       if (!job) return false;
       if (job.status === 'ready' || job.status === 'failed' || job.status === 'cancelled') {
         return false;
       }
-      if (job.status === 'queued') {
-        const idx = queue.indexOf(id);
-        if (idx >= 0) queue.splice(idx, 1);
-        touch(job, { status: 'cancelled', error: 'cancelled' });
-        return true;
+      if (job.status === 'running') {
+        workers.get(id)?.terminate();
       }
-      workers.get(id)?.terminate();
-      touch(job, { status: 'cancelled', error: 'cancelled' });
+      await store.patch({
+        id,
+        patch: {
+          status: 'cancelled',
+          error: 'cancelled',
+          leaseOwner: null,
+          leaseExpiresAt: null,
+        },
+      });
       return true;
     },
-    list() {
-      return [...jobs.values()];
+    async list() {
+      const jobs = await store.list();
+      return jobs.map(toPublic);
     },
-    getFile(id) {
-      const job = jobs.get(id);
+    async getFile(id) {
+      const job = await store.get(id);
       if (!job || job.status !== 'ready' || !job.buffer || !job.filename) return null;
       return { filename: job.filename, buffer: job.buffer };
+    },
+    stop() {
+      stopped = true;
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
     },
   };
 }

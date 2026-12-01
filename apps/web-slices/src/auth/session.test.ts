@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  AUTH_ROLE_KEY,
   AUTH_TOKEN_KEY,
+  clearRole,
   clearToken,
+  getRole,
   getToken,
   hasToken,
+  setRole,
   setToken,
   type TokenStorage,
 } from './session.js';
@@ -50,5 +54,15 @@ describe('session token helpers', () => {
   it('treats empty string as unauthenticated', () => {
     const storage = createMemoryStorage({ [AUTH_TOKEN_KEY]: '' });
     expect(hasToken(storage)).toBe(false);
+  });
+
+  it('stores and clears role', () => {
+    const storage = createMemoryStorage();
+    expect(getRole(storage)).toBeNull();
+    setRole('viewer', storage);
+    expect(getRole(storage)).toBe('viewer');
+    expect(storage.store[AUTH_ROLE_KEY]).toBe('viewer');
+    clearRole(storage);
+    expect(getRole(storage)).toBeNull();
   });
 });

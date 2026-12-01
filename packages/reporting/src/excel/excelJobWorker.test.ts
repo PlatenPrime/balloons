@@ -43,9 +43,9 @@ async function ensureWorkerDist(): Promise<void> {
   await access(workerDist);
 }
 
-async function waitFor(check: () => boolean, timeoutMs = 15000): Promise<void> {
+async function waitFor(check: () => Promise<boolean> | boolean, timeoutMs = 15000): Promise<void> {
   const start = Date.now();
-  while (!check()) {
+  while (!(await check())) {
     if (Date.now() - start > timeoutMs) throw new Error('timeout');
     await new Promise((r) => setTimeout(r, 20));
   }
@@ -70,9 +70,10 @@ describe('excelJobWorker (compiled)', () => {
       catalog: world.catalog,
       slices: world.slices,
       workerUrl: pathToFileURL(workerDist),
+      pollIntervalMs: 20,
     });
 
-    const job = queue.create({
+    const job = await queue.create({
       kind: 'sku-one-sales',
       params: {
         skuId: world.sku.id,
@@ -81,16 +82,17 @@ describe('excelJobWorker (compiled)', () => {
       },
     });
 
-    await waitFor(() => {
-      const status = queue.poll(job.id)?.status;
+    await waitFor(async () => {
+      const status = (await queue.poll(job.id))?.status;
       return status === 'ready' || status === 'failed';
     });
 
-    const polled = queue.poll(job.id);
+    const polled = await queue.poll(job.id);
     expect(polled?.status).toBe('ready');
-    const file = queue.getFile(job.id);
+    const file = await queue.getFile(job.id);
     expect(file?.filename).toContain('sku-one-sales');
     expect(file!.buffer.byteLength).toBeGreaterThan(100);
     expect(file!.buffer.subarray(0, 2).toString('utf8')).toBe('PK');
+    queue.stop();
   });
 });

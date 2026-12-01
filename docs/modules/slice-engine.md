@@ -1,6 +1,6 @@
 # `@balloons/slice-engine`
 
-Orchestrates slice runs, compensation, pack-flip / band corrections, generic client-ingest, and an in-process `sliceJobs` queue. No HTTP, no Mongo — ports only (`CatalogStore`, `SliceStore`, `PageSource`).
+Orchestrates slice runs, compensation, pack-flip / band corrections, generic client-ingest, skugr-fill, and a lease-backed `sliceJobs` queue. No HTTP — ports only (`CatalogStore`, `SliceStore`, `PageSource`, optional `JobLeaseStore` / `Notifier`).
 
 ## Deps
 
@@ -20,20 +20,21 @@ type SliceEngineDeps = {
 
 `runSliceForKonk({ konk, day, deps, signal? })`:
 
-1. Load SKUs from `isSliced` groups.
+1. Load SKUs from `isSliced` groups; apply rotation bucket filter when configured.
 2. Skip already-valid points (`!isInvalidSlicePoint`).
 3. `PageSource.getSkuPageHtml` → `parseSkuPage` → `upsertPoint`.
 4. Soft-fail → `{ stock: -1, price: -1 }`.
 5. Abort when `consecutiveInvalidAbort` reached (`abortReason: consecutive_invalid`), or on hard codes `ORIGIN_BLOCKED` / `UNSUPPORTED_KONK`.
 6. Throttle via profile `requestJitter` + injectable `delay`.
-7. Write `SliceDayMeta.stats` (`filled` / `invalid` / `errorCount` / `dueTotal` / optional `abortReason`).
+7. Write `SliceDayMeta.stats` (+ `rotationMeta` when rotation is on).
 
 `runCompensationForKonk` uses calendar `toSliceDate` and reuses the same runner (valid points stay skipped).
 
 ## Client-ingest (generic)
 
-- `listPending({ konk, catalog, slices, now? })` — sliced SKUs missing a valid point on `toOpenKyivSliceDate(now)`.
+- `listPending({ konk, catalog, slices, now? })` — sliced SKUs missing a valid point on `toOpenKyivSliceDate(now)` (rotation-filtered).
 - `ingestHtml({ konk, skuId, html, sourceUrl, ... })` — parse with registered konk parser; write only if missing/invalid; codes: `SKU_NOT_FOUND`, `KONK_MISMATCH`, `NOT_SLICED`, `URL_MISMATCH`, `PARSE_FAILED`.
+- Skugr fill: `listSkugrFillPending` / `ingestSkugrFillHtml` — listing page → create/link SKUs into skugr (not SKU ingest).
 
 ## Corrections
 
@@ -43,7 +44,7 @@ type SliceEngineDeps = {
 
 ## `sliceJobs`
 
-`createSliceJobQueue(deps)` — in-process FIFO, single-flight:
+`createSliceJobQueue(deps)` — lease-backed FIFO (`JobLeaseStore`, claim/heartbeat/reclaim); optional `notifier` on terminal status:
 
 | Kind                       | Payload                                    |
 | -------------------------- | ------------------------------------------ |

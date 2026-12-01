@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
-import type { AuthService } from '../auth/authService.js';
+import type { AuthService, AuthUser } from '../auth/authService.js';
 import { HttpError } from './errors.js';
 
-export type AuthedRequest = Request & { user?: { username: string } };
+export type AuthedRequest = Request & { user?: AuthUser };
 
 export function createRequireAuth(auth: AuthService) {
   return async (req: AuthedRequest, _res: Response, next: NextFunction) => {

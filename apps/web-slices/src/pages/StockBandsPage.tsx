@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
+import { useAuth } from '../auth/AuthContext.js';
 import { KonkNameSelect } from '../components/KonkNameSelect.js';
 import { formatApiError } from '../lib/apiError.js';
 import { parseCatalogListSearch, writeCatalogListSearch } from '../lib/urlSearch.js';
@@ -19,6 +20,7 @@ import {
 } from '@balloons/ui';
 
 export function StockBandsPage() {
+  const { canWrite } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = parseCatalogListSearch(searchParams);
   const navigate = useNavigate();
@@ -68,9 +70,11 @@ export function StockBandsPage() {
         title="Stock bands"
         description="Anomalous stock bands"
         actions={
-          <Button variant="primary" onClick={() => setCreateOpen(true)}>
-            Create
-          </Button>
+          canWrite ? (
+            <Button variant="primary" onClick={() => setCreateOpen(true)}>
+              Create
+            </Button>
+          ) : undefined
         }
       />
 

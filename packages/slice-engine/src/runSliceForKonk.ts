@@ -1,5 +1,6 @@
 import { parseSkuPage } from '@balloons/browser';
 import {
+  filterProductsForSliceRotation,
   isInvalidSlicePoint,
   isValidSliceMetricValue,
   jitterMs,
@@ -48,7 +49,8 @@ export async function runSliceForKonk(input: RunSliceForKonkInput): Promise<RunS
   const profile = getProfile(konk, 'skuSlice');
   const abortAfter = profile.consecutiveInvalidAbort ?? Number.POSITIVE_INFINITY;
 
-  const skus = await loadSlicedSkusForKonk(deps.catalog, konk);
+  const allSkus = await loadSlicedSkusForKonk(deps.catalog, konk);
+  const { filtered: skus, rotation } = filterProductsForSliceRotation(allSkus, day, konk);
   const dueTotal = skus.length;
 
   let filled = 0;
@@ -148,6 +150,15 @@ export async function runSliceForKonk(input: RunSliceForKonkInput): Promise<RunS
     konkName: konk,
     date: day,
     stats,
+    ...(rotation
+      ? {
+          rotationMeta: {
+            cycleDays: rotation.cycleDays,
+            dayIndex: rotation.dayIndex,
+            dueCount: dueTotal,
+          },
+        }
+      : {}),
   });
 
   const result: RunSliceResult = {

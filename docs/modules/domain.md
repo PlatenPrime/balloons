@@ -1,6 +1,6 @@
 # `@balloons/domain`
 
-Types, ports, `sliceDate`, `-1` helpers, scrape profiles, pack-flip detect, and fixture manifest Zod schema. No I/O, no Mongo.
+Types, ports, `sliceDate`, `-1` helpers, scrape profiles, pack-flip detect, slice rotation buckets, job-lease types, notifiers, and fixture manifest Zod schema. No I/O, no Mongo.
 
 ## Types
 
@@ -23,6 +23,12 @@ Ids are plain strings (sandbox-friendly; not ObjectId).
 - `ManufacturerDaySalesStore` — materialize replace/list for manufacturer day sales
 - `PageSource.getSkuPageHtml(konk, url)` / `getSkugrPageHtml(konk, url)` — HTML source (`FixturePageSource` in `@balloons/browser` for sandbox/CI)
 - `OnSliceStockMutated` — hook after point writes
+- `Notifier` — `notify(message)`; NoOp / Recording helpers; live Telegram in `apps/api`
+- `JobLeaseStore` + `createInMemoryJobLeaseStore` — multi-instance job claim/heartbeat
+
+## Slice rotation
+
+`filterProductsForSliceRotation` / `SLICE_ROTATION_BY_KONK` (+ env `SLICE_ROTATION_BY_KONK` JSON overlay). Empty map = full catalog. Engine writes `rotationMeta` when configured.
 
 ## `sliceDate`
 

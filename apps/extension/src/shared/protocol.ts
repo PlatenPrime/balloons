@@ -23,6 +23,44 @@ export const captureRequestMessageSchema = z.object({
   apiBaseUrl: z.string().min(1).optional(),
 });
 
+export const fillCaptureRequestMessageSchema = z.object({
+  source: z.literal(BRIDGE_SOURCE),
+  type: z.literal('FILL_CAPTURE_REQUEST'),
+  requestId: z.string().min(1),
+  konk: z.string().min(1),
+  skugrId: z.string().min(1),
+  sourceUrl: z.string().min(1),
+  token: z.string().min(1).optional(),
+  apiBaseUrl: z.string().min(1).optional(),
+});
+
+export const fillCaptureResultSuccessSchema = z.object({
+  source: z.literal(BRIDGE_SOURCE),
+  type: z.literal('FILL_CAPTURE_RESULT'),
+  requestId: z.string().min(1),
+  ok: z.literal(true),
+  productCount: z.number(),
+  skugrId: z.string(),
+  skuIds: z.array(z.string()),
+  konk: z.string(),
+});
+
+export const fillCaptureResultErrorSchema = z.object({
+  source: z.literal(BRIDGE_SOURCE),
+  type: z.literal('FILL_CAPTURE_RESULT'),
+  requestId: z.string().min(1),
+  ok: z.literal(false),
+  code: z.string().min(1),
+  message: z.string().min(1),
+  konk: z.string().optional(),
+  skugrId: z.string().optional(),
+});
+
+export const fillCaptureResultMessageSchema = z.discriminatedUnion('ok', [
+  fillCaptureResultSuccessSchema,
+  fillCaptureResultErrorSchema,
+]);
+
 export const captureResultSuccessSchema = z.object({
   source: z.literal(BRIDGE_SOURCE),
   type: z.literal('CAPTURE_RESULT'),
@@ -55,13 +93,19 @@ export const captureResultMessageSchema = z.discriminatedUnion('ok', [
 export const pageToExtensionMessageSchema = z.discriminatedUnion('type', [
   tokenSyncMessageSchema,
   captureRequestMessageSchema,
+  fillCaptureRequestMessageSchema,
 ]);
 
-export const extensionToPageMessageSchema = captureResultMessageSchema;
+export const extensionToPageMessageSchema = z.union([
+  captureResultMessageSchema,
+  fillCaptureResultMessageSchema,
+]);
 
 export type TokenSyncMessage = z.infer<typeof tokenSyncMessageSchema>;
 export type CaptureRequestMessage = z.infer<typeof captureRequestMessageSchema>;
 export type CaptureResultMessage = z.infer<typeof captureResultMessageSchema>;
+export type FillCaptureRequestMessage = z.infer<typeof fillCaptureRequestMessageSchema>;
+export type FillCaptureResultMessage = z.infer<typeof fillCaptureResultMessageSchema>;
 export type PageToExtensionMessage = z.infer<typeof pageToExtensionMessageSchema>;
 
 export type CaptureResultPayload =
@@ -105,6 +149,16 @@ export const swCaptureRequestSchema = z.object({
   apiBaseUrl: z.string().min(1).optional(),
 });
 
+export const swFillCaptureRequestSchema = z.object({
+  type: z.literal('FILL_CAPTURE_REQUEST'),
+  requestId: z.string().min(1),
+  konk: z.string().min(1),
+  skugrId: z.string().min(1),
+  sourceUrl: z.string().min(1),
+  token: z.string().min(1).optional(),
+  apiBaseUrl: z.string().min(1).optional(),
+});
+
 export const swTokenSyncSchema = z.object({
   type: z.literal('TOKEN_SYNC'),
   token: z.string().min(1),
@@ -113,6 +167,7 @@ export const swTokenSyncSchema = z.object({
 
 export const swMessageSchema = z.discriminatedUnion('type', [
   swCaptureRequestSchema,
+  swFillCaptureRequestSchema,
   swTokenSyncSchema,
 ]);
 
@@ -131,6 +186,17 @@ export function toSwMessage(msg: PageToExtensionMessage): SwMessage {
       ...(msg.apiBaseUrl !== undefined ? { apiBaseUrl: msg.apiBaseUrl } : {}),
     };
   }
+  if (msg.type === 'FILL_CAPTURE_REQUEST') {
+    return {
+      type: 'FILL_CAPTURE_REQUEST',
+      requestId: msg.requestId,
+      konk: msg.konk,
+      skugrId: msg.skugrId,
+      sourceUrl: msg.sourceUrl,
+      ...(msg.token !== undefined ? { token: msg.token } : {}),
+      ...(msg.apiBaseUrl !== undefined ? { apiBaseUrl: msg.apiBaseUrl } : {}),
+    };
+  }
   return {
     type: 'CAPTURE_REQUEST',
     requestId: msg.requestId,
@@ -139,6 +205,51 @@ export function toSwMessage(msg: PageToExtensionMessage): SwMessage {
     sourceUrl: msg.sourceUrl,
     ...(msg.token !== undefined ? { token: msg.token } : {}),
     ...(msg.apiBaseUrl !== undefined ? { apiBaseUrl: msg.apiBaseUrl } : {}),
+  };
+}
+
+export type FillCaptureResultPayload =
+  | {
+      ok: true;
+      requestId: string;
+      productCount: number;
+      skugrId: string;
+      skuIds: string[];
+      konk: string;
+    }
+  | {
+      ok: false;
+      requestId: string;
+      code: string;
+      message: string;
+      konk?: string;
+      skugrId?: string;
+    };
+
+export function toFillCaptureResultPageMessage(
+  result: FillCaptureResultPayload,
+): FillCaptureResultMessage {
+  if (result.ok) {
+    return {
+      source: BRIDGE_SOURCE,
+      type: 'FILL_CAPTURE_RESULT',
+      requestId: result.requestId,
+      ok: true,
+      productCount: result.productCount,
+      skugrId: result.skugrId,
+      skuIds: result.skuIds,
+      konk: result.konk,
+    };
+  }
+  return {
+    source: BRIDGE_SOURCE,
+    type: 'FILL_CAPTURE_RESULT',
+    requestId: result.requestId,
+    ok: false,
+    code: result.code,
+    message: result.message,
+    ...(result.konk !== undefined ? { konk: result.konk } : {}),
+    ...(result.skugrId !== undefined ? { skugrId: result.skugrId } : {}),
   };
 }
 

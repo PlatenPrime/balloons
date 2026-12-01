@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
+import { useAuth } from '../auth/AuthContext.js';
 import { KonkNameSelect } from '../components/KonkNameSelect.js';
 import { ProdNameSelect } from '../components/ProdNameSelect.js';
 import { formatApiError } from '../lib/apiError.js';
@@ -23,6 +24,7 @@ import {
 } from '../lib/urlSearch.js';
 
 export function SkugrsPage() {
+  const { canWrite } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = parseCatalogListSearch(searchParams);
   const navigate = useNavigate();
@@ -60,9 +62,11 @@ export function SkugrsPage() {
         title="Skugrs"
         description="Product groups"
         actions={
-          <Button variant="primary" onClick={() => setCreateOpen(true)}>
-            Create
-          </Button>
+          canWrite ? (
+            <Button variant="primary" onClick={() => setCreateOpen(true)}>
+              Create
+            </Button>
+          ) : undefined
         }
       />
 

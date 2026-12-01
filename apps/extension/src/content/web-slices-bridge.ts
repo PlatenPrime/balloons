@@ -4,10 +4,8 @@ import {
   WEB_SLICES_TOKEN_KEY,
   type BridgeRuntime,
 } from './webSlicesBridgeLogic.js';
-import type { CaptureResultMessage } from '../shared/protocol.js';
-
 const runtime: BridgeRuntime = {
-  postToPage: (message: CaptureResultMessage) => {
+  postToPage: (message) => {
     window.postMessage(message, window.location.origin);
   },
   sendToBackground: (message, callback) => {

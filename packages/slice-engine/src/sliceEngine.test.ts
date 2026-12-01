@@ -228,8 +228,8 @@ describe('slice-engine DoD', () => {
     });
     expect(bandDiscover.items).toHaveLength(1);
 
-    const queue = createSliceJobQueue(deps);
-    const job = queue.create({
+    const queue = createSliceJobQueue({ ...deps, pollIntervalMs: 20 });
+    const job = await queue.create({
       kind: 'stock-band.batch-correct',
       bandId: world.stockBand.id,
       productIds: ['_sample-P1'],
@@ -237,16 +237,17 @@ describe('slice-engine DoD', () => {
       dateTo: b1,
     });
 
-    let polled = queue.poll(job.id);
+    let polled = await queue.poll(job.id);
     for (let i = 0; i < 50 && polled && polled.status === 'queued'; i++) {
       await Promise.resolve();
-      polled = queue.poll(job.id);
+      polled = await queue.poll(job.id);
     }
     for (let i = 0; i < 50 && polled && polled.status === 'running'; i++) {
       await new Promise((r) => setTimeout(r, 5));
-      polled = queue.poll(job.id);
+      polled = await queue.poll(job.id);
     }
     expect(polled?.status).toBe('completed');
+    queue.stop();
 
     const corrected = await world.slices.getPoint('_sample', '_sample-P1', b1);
     expect(corrected?.stock).toBe(15);
@@ -303,7 +304,7 @@ describe('slice-engine DoD', () => {
   it('cancels a queued slice job', async () => {
     const world = await seedSampleWorld();
     const deps = fixtureDeps(world);
-    const queue = createSliceJobQueue(deps);
+    const queue = createSliceJobQueue({ ...deps, pollIntervalMs: 20 });
 
     // Slow first job keeps the queue busy.
     let release!: () => void;
@@ -317,37 +318,43 @@ describe('slice-engine DoD', () => {
       },
       getSkugrPageHtml: deps.pageSource.getSkugrPageHtml.bind(deps.pageSource),
     };
-    const slowQueue = createSliceJobQueue({ ...deps, pageSource: slowSource });
+    const slowQueue = createSliceJobQueue({
+      ...deps,
+      pageSource: slowSource,
+      pollIntervalMs: 20,
+    });
 
-    const first = slowQueue.create({
+    const first = await slowQueue.create({
       kind: 'slice.run',
       konk: '_sample',
       day: new Date('2026-07-21T12:00:00.000Z'),
     });
-    const second = slowQueue.create({
+    const second = await slowQueue.create({
       kind: 'slice.run',
       konk: '_sample',
       day: new Date('2026-07-22T12:00:00.000Z'),
     });
 
-    expect(slowQueue.cancel(second.id)).toBe(true);
-    expect(slowQueue.poll(second.id)?.status).toBe('cancelled');
+    expect(await slowQueue.cancel(second.id)).toBe(true);
+    expect((await slowQueue.poll(second.id))?.status).toBe('cancelled');
     release();
 
-    let polled = slowQueue.poll(first.id);
+    let polled = await slowQueue.poll(first.id);
     for (let i = 0; i < 50 && polled && polled.status !== 'completed'; i++) {
       await new Promise((r) => setTimeout(r, 5));
-      polled = slowQueue.poll(first.id);
+      polled = await slowQueue.poll(first.id);
     }
     expect(polled?.status).toBe('completed');
+    slowQueue.stop();
 
     // Sanity: queue API on idle queue
-    const idle = queue.create({
+    const idle = await queue.create({
       kind: 'compensation.run',
       konk: '_sample',
       day: new Date('2026-07-23T12:00:00.000Z'),
     });
-    expect(queue.poll(idle.id)?.kind).toBe('compensation.run');
+    expect((await queue.poll(idle.id))?.kind).toBe('compensation.run');
+    queue.stop();
   });
 
   it('batchCorrectStockBand applies RTL patches', async () => {

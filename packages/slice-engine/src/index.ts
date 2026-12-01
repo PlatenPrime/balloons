@@ -16,6 +16,14 @@ export {
   type ListPendingResult,
 } from './clientIngest.js';
 export {
+  ingestSkugrFillHtml,
+  listSkugrFillPending,
+  type IngestSkugrFillHtmlInput,
+  type IngestSkugrFillHtmlResult,
+  type ListSkugrFillPendingResult,
+  type SkugrFillPendingItem,
+} from './skugrFill.js';
+export {
   applyPackFlips,
   previewPackFlips,
   type PackFlipApplyResult,

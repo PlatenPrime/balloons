@@ -22,7 +22,24 @@ export type {
   PageSource,
   SliceStockMutatedEvent,
   OnSliceStockMutated,
+  Notifier,
 } from './ports.js';
+
+export { createNoOpNotifier, createRecordingNotifier } from './notifiers.js';
+
+export {
+  DEFAULT_JOB_LEASE_MS,
+  type JobLeaseClaimOptions,
+  type JobLeaseHeartbeatOptions,
+  type JobLeasePatchOptions,
+  type JobLeaseStore,
+  type LeasedJobDoc,
+} from './jobLease.js';
+
+export {
+  createInMemoryJobLeaseStore,
+  type InMemoryJobLeaseStoreOptions,
+} from './inMemoryJobLeaseStore.js';
 
 export {
   toSliceDate,
@@ -92,3 +109,17 @@ export {
   type FixtureManifest,
   type FixtureSlot,
 } from './fixtures/manifestSchema.js';
+
+export {
+  SLICE_ROTATION_BY_KONK,
+  filterProductsForSliceRotation,
+  getProductRotationBucket,
+  getSliceRotationDayIndex,
+  isProductDueForSliceRotation,
+  resolveSliceRotationConfig,
+  resolveSliceRotationInfo,
+  stableStringBucket,
+  type ResolveSliceRotationConfigOptions,
+  type SliceRotationConfig,
+  type SliceRotationInfo,
+} from './sliceRotation.js';

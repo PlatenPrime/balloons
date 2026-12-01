@@ -313,7 +313,7 @@ export function createCatalogRouter(deps: AppDeps): Router {
       const dateFrom = parseWireDate(body.dateFrom);
       const dateTo = parseWireDate(body.dateTo);
       requireRangeCap(dateFrom, dateTo, 'patch');
-      const job = deps.sliceJobs.create({
+      const job = await deps.sliceJobs.create({
         kind: 'stock-band.batch-correct',
         bandId: body.bandId,
         productIds: body.productIds,

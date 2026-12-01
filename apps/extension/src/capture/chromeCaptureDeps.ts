@@ -1,6 +1,7 @@
 import { createWebApiClient, WebApiClientError, type WebApiClient } from '@balloons/web-api-client';
 import { readExecuteScriptHtml } from './captureHtmlResult.js';
 import type { CaptureDeps, CaptureIngestResult } from './runCapture.js';
+import type { SkugrFillCaptureDeps, SkugrFillIngestResult } from './runSkugrFillCapture.js';
 import { createChromeWaitForTabComplete } from './waitForTabComplete.js';
 
 export function mapIngestClientError(err: unknown): CaptureIngestResult {
@@ -35,7 +36,7 @@ export type ChromeCaptureDepsOptions = {
   createClient?: (opts: {
     baseUrl: string;
     getToken: () => string | null;
-  }) => Pick<WebApiClient, 'ingestHtml'>;
+  }) => Pick<WebApiClient, 'ingestHtml' | 'ingestSkugrFill'>;
   executeScript?: (args: {
     target: { tabId: number };
     func: () => string;
@@ -45,12 +46,7 @@ export type ChromeCaptureDepsOptions = {
   waitForTabComplete?: (tabId: number) => Promise<void>;
 };
 
-export function createChromeCaptureDeps(opts: ChromeCaptureDepsOptions): CaptureDeps {
-  const createClient = opts.createClient ?? createWebApiClient;
-  const api = createClient({
-    baseUrl: opts.apiBaseUrl,
-    getToken: opts.getToken,
-  });
+function createSharedChromeTabDeps(opts: ChromeCaptureDepsOptions) {
   const executeScript =
     opts.executeScript ??
     ((args) =>
@@ -76,13 +72,26 @@ export function createChromeCaptureDeps(opts: ChromeCaptureDepsOptions): Capture
         return tab.id !== undefined ? { id: tab.id } : {};
       }),
     waitForTabComplete: opts.waitForTabComplete ?? createChromeWaitForTabComplete(),
-    captureHtml: async (tabId) => {
+    captureHtml: async (tabId: number) => {
       const results = await executeScript({
         target: { tabId },
         func: () => document.documentElement.outerHTML,
       });
       return readExecuteScriptHtml(results);
     },
+  };
+}
+
+export function createChromeCaptureDeps(opts: ChromeCaptureDepsOptions): CaptureDeps {
+  const createClient = opts.createClient ?? createWebApiClient;
+  const api = createClient({
+    baseUrl: opts.apiBaseUrl,
+    getToken: opts.getToken,
+  });
+  const shared = createSharedChromeTabDeps(opts);
+
+  return {
+    ...shared,
     ingestHtml: async ({ konk, skuId, html, sourceUrl }): Promise<CaptureIngestResult> => {
       try {
         const result = await api.ingestHtml(konk, { skuId, html, sourceUrl });
@@ -98,6 +107,41 @@ export function createChromeCaptureDeps(opts: ChromeCaptureDepsOptions): Capture
         return { ok: false, code: result.code, message: result.message };
       } catch (err) {
         return mapIngestClientError(err);
+      }
+    },
+  };
+}
+
+export function createChromeSkugrFillCaptureDeps(
+  opts: ChromeCaptureDepsOptions,
+): SkugrFillCaptureDeps {
+  const createClient = opts.createClient ?? createWebApiClient;
+  const api = createClient({
+    baseUrl: opts.apiBaseUrl,
+    getToken: opts.getToken,
+  });
+  const shared = createSharedChromeTabDeps(opts);
+
+  return {
+    ...shared,
+    ingestSkugrFill: async ({ konk, skugrId, html, sourceUrl }): Promise<SkugrFillIngestResult> => {
+      try {
+        const result = await api.ingestSkugrFill(konk, { skugrId, html, sourceUrl });
+        if (result.ok) {
+          return {
+            ok: true,
+            productCount: result.productCount,
+            skugrId: result.skugrId,
+            skuIds: result.skuIds,
+          };
+        }
+        return { ok: false, code: result.code, message: result.message };
+      } catch (err) {
+        const mapped = mapIngestClientError(err);
+        if (!mapped.ok) {
+          return { ok: false, code: mapped.code, message: mapped.message };
+        }
+        return { ok: false, code: 'INGEST_FAILED', message: 'Skugr fill failed' };
       }
     },
   };

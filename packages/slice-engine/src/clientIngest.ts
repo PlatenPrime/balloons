@@ -1,5 +1,6 @@
 import { parseSkuPage } from '@balloons/browser';
 import {
+  filterProductsForSliceRotation,
   isInvalidSlicePoint,
   isValidSliceMetricValue,
   toOpenKyivSliceDate,
@@ -72,7 +73,8 @@ export async function listPending(input: {
   now?: Date;
 }): Promise<ListPendingResult> {
   const date = toOpenKyivSliceDate(input.now ?? new Date());
-  const skus = await loadSlicedSkusForKonk(input.catalog, input.konk);
+  const allSkus = await loadSlicedSkusForKonk(input.catalog, input.konk);
+  const { filtered: skus } = filterProductsForSliceRotation(allSkus, date, input.konk);
   const items: ClientPendingItem[] = [];
 
   for (const sku of skus) {

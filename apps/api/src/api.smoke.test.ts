@@ -66,7 +66,7 @@ describe('Phase 5.0 API smoke', () => {
       .get('/auth/me')
       .set('authorization', `Bearer ${login.body.token}`);
     expect(me.status).toBe(200);
-    expect(me.body).toEqual({ username: 'admin' });
+    expect(me.body).toEqual({ username: 'admin', role: 'admin' });
 
     const corsSlices = await request(app).get('/health').set('origin', 'http://localhost:5173');
     expect(corsSlices.headers['access-control-allow-origin']).toBe('http://localhost:5173');

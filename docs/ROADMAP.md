@@ -601,13 +601,13 @@ Cart/AJAX konk may set `meta.responses` → companion JSON under the pack.
 
 **Сделать:**
 
-- [ ] Roles: admin / editor / viewer (sidebar + API gating)
-- [ ] TG notifications: порт + mock в тестах → optional live
-- [ ] Multi-instance job lease
-- [ ] Rotation buckets per konk
-- [ ] Skugr fill client channel (extension)
+- [x] Roles: admin / editor / viewer (sidebar + API gating)
+- [x] TG notifications: порт + mock в тестах → optional live
+- [x] Multi-instance job lease
+- [x] Rotation buckets per konk
+- [x] Skugr fill client channel (extension)
 
-**DoD:** роли работают в обоих UI; platform-чеклист выше закрыт или явно перенесён с причиной.
+**DoD:** роли работают в обоих UI; platform-чеклист выше закрыт или явно перенесён с причиной. **Закрыто.**
 
 ---
 

@@ -2,15 +2,17 @@ import {
   BRIDGE_SOURCE,
   parsePageToExtensionMessage,
   toCaptureResultPageMessage,
+  toFillCaptureResultPageMessage,
   toSwMessage,
   type CaptureResultMessage,
+  type FillCaptureResultMessage,
   type PageToExtensionMessage,
 } from '../shared/protocol.js';
 
 export const WEB_SLICES_TOKEN_KEY = 'balloons.web-slices.token';
 
 export type BridgeRuntime = {
-  postToPage: (message: CaptureResultMessage) => void;
+  postToPage: (message: CaptureResultMessage | FillCaptureResultMessage) => void;
   sendToBackground: (message: unknown, callback: (response: unknown) => void) => void;
   getLastError: () => { message?: string } | undefined;
   getLocalToken: () => string | null;
@@ -53,7 +55,41 @@ export function handleBackgroundResponse(
           skuId: parsed.skuId,
         }),
       );
+    } else if (parsed.type === 'FILL_CAPTURE_REQUEST') {
+      runtime.postToPage(
+        toFillCaptureResultPageMessage({
+          ok: false,
+          requestId: parsed.requestId,
+          code: 'EXTENSION_RUNTIME',
+          message: runtimeError.message ?? 'Extension runtime error',
+          konk: parsed.konk,
+          skugrId: parsed.skugrId,
+        }),
+      );
     }
+    return;
+  }
+
+  if (parsed.type === 'FILL_CAPTURE_REQUEST') {
+    if (
+      response &&
+      typeof response === 'object' &&
+      'type' in response &&
+      (response as { type: unknown }).type === 'FILL_CAPTURE_RESULT'
+    ) {
+      runtime.postToPage(response as FillCaptureResultMessage);
+      return;
+    }
+    runtime.postToPage(
+      toFillCaptureResultPageMessage({
+        ok: false,
+        requestId: parsed.requestId,
+        code: 'BAD_RESPONSE',
+        message: 'Unexpected response from extension background',
+        konk: parsed.konk,
+        skugrId: parsed.skugrId,
+      }),
+    );
     return;
   }
 

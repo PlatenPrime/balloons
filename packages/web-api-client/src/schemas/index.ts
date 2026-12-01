@@ -5,4 +5,5 @@ export * from './common.js';
 export * from './corrections.js';
 export * from './jobs.js';
 export * from './reports.js';
+export * from './skugrFill.js';
 export * from './slices.js';

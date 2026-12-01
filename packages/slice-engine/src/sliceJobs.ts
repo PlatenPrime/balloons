@@ -1,3 +1,11 @@
+import {
+  createInMemoryJobLeaseStore,
+  DEFAULT_JOB_LEASE_MS,
+  type JobLeaseStore,
+  type LeasedJobDoc,
+  type Notifier,
+} from '@balloons/domain';
+import { randomUUID } from 'node:crypto';
 import { batchCorrectStockBand } from './bandSpike.js';
 import { runCompensationForKonk } from './runCompensationForKonk.js';
 import { runSliceForKonk } from './runSliceForKonk.js';
@@ -29,11 +37,26 @@ export type SliceJob = {
   error?: string;
 };
 
+type SliceJobDoc = LeasedJobDoc<SliceJobStatus, SliceJobPayload> & {
+  kind: SliceJobKind;
+};
+
 export type SliceJobQueue = {
-  create(payload: SliceJobPayload): SliceJob;
-  poll(id: string): SliceJob | null;
-  cancel(id: string): boolean;
-  list(): SliceJob[];
+  create(payload: SliceJobPayload): Promise<SliceJob>;
+  poll(id: string): Promise<SliceJob | null>;
+  cancel(id: string): Promise<boolean>;
+  list(): Promise<SliceJob[]>;
+  /** Stop background claim loop (tests / shutdown). */
+  stop(): void;
+};
+
+export type CreateSliceJobQueueOptions = SliceEngineDeps & {
+  jobStore?: JobLeaseStore<SliceJobDoc>;
+  instanceId?: string;
+  leaseMs?: number;
+  /** Empty-claim poll interval. Default 100ms. */
+  pollIntervalMs?: number;
+  notifier?: Notifier;
 };
 
 let jobSeq = 0;
@@ -43,30 +66,56 @@ function nextJobId(): string {
   return `slice-job-${jobSeq}`;
 }
 
+function toPublic(job: SliceJobDoc): SliceJob {
+  const out: SliceJob = {
+    id: job.id,
+    kind: job.kind,
+    status: job.status,
+    createdAt: job.createdAt,
+    updatedAt: job.updatedAt,
+    payload: job.payload,
+  };
+  if (job.result !== undefined) out.result = job.result;
+  if (job.error !== undefined) out.error = job.error;
+  return out;
+}
+
 /**
- * In-process FIFO queue for slice / compensation / band batch-correct.
- * Single-flight: one runner at a time; cancel aborts the active job via AbortController.
+ * Lease-backed FIFO queue for slice / compensation / band batch-correct.
+ * Share `jobStore` across instances for multi-instance claim/reclaim.
  */
-export function createSliceJobQueue(deps: SliceEngineDeps): SliceJobQueue {
-  const jobs = new Map<string, SliceJob>();
-  const queue: string[] = [];
+export function createSliceJobQueue(deps: CreateSliceJobQueueOptions): SliceJobQueue {
+  const store =
+    deps.jobStore ?? createInMemoryJobLeaseStore<SliceJobDoc>({ runningStatus: 'running' });
+  const instanceId = deps.instanceId ?? `slice-${randomUUID()}`;
+  const leaseMs = deps.leaseMs ?? DEFAULT_JOB_LEASE_MS;
+  const pollIntervalMs = deps.pollIntervalMs ?? 100;
+  const notifier = deps.notifier;
   const controllers = new Map<string, AbortController>();
   let pumping = false;
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
 
-  function touch(job: SliceJob, patch: Partial<SliceJob>): SliceJob {
-    const next: SliceJob = {
-      ...job,
-      ...patch,
-      updatedAt: new Date(),
-    };
-    jobs.set(job.id, next);
-    return next;
+  async function notifyTerminal(job: SliceJobDoc, status: SliceJobStatus): Promise<void> {
+    if (!notifier) return;
+    if (status !== 'completed' && status !== 'failed' && status !== 'cancelled') return;
+    const detail = job.error ? ` error=${job.error}` : '';
+    try {
+      await notifier.notify(`slice-job ${job.id} ${job.kind} → ${status}${detail}`);
+    } catch {
+      // never fail the job on notify errors
+    }
   }
 
-  async function runJob(job: SliceJob): Promise<void> {
+  async function runJob(job: SliceJobDoc): Promise<void> {
     const controller = new AbortController();
     controllers.set(job.id, controller);
-    touch(job, { status: 'running' });
+    const heartbeat = setInterval(
+      () => {
+        void store.heartbeat({ id: job.id, instanceId, leaseMs });
+      },
+      Math.max(50, Math.floor(leaseMs / 3)),
+    );
 
     try {
       let result: unknown;
@@ -106,78 +155,138 @@ export function createSliceJobQueue(deps: SliceEngineDeps): SliceJobQueue {
         }
       }
 
-      const current = jobs.get(job.id);
+      const current = await store.get(job.id);
       if (current?.status === 'cancelled') {
+        await notifyTerminal({ ...job, status: 'cancelled', error: 'cancelled' }, 'cancelled');
         return;
       }
-      touch(job, { status: 'completed', result });
-    } catch (err) {
-      const current = jobs.get(job.id);
-      if (current?.status === 'cancelled' || (err instanceof Error && err.name === 'AbortError')) {
-        touch(job, { status: 'cancelled', error: 'cancelled' });
-        return;
-      }
-      touch(job, {
-        status: 'failed',
-        error: err instanceof Error ? err.message : String(err),
+      await store.patch({
+        id: job.id,
+        instanceId,
+        patch: {
+          status: 'completed',
+          result,
+          leaseOwner: null,
+          leaseExpiresAt: null,
+        },
       });
+      await notifyTerminal({ ...job, status: 'completed', result }, 'completed');
+    } catch (err) {
+      const current = await store.get(job.id);
+      if (current?.status === 'cancelled' || (err instanceof Error && err.name === 'AbortError')) {
+        await store.patch({
+          id: job.id,
+          patch: {
+            status: 'cancelled',
+            error: 'cancelled',
+            leaseOwner: null,
+            leaseExpiresAt: null,
+          },
+        });
+        await notifyTerminal({ ...job, status: 'cancelled', error: 'cancelled' }, 'cancelled');
+        return;
+      }
+      const error = err instanceof Error ? err.message : String(err);
+      await store.patch({
+        id: job.id,
+        instanceId,
+        patch: {
+          status: 'failed',
+          error,
+          leaseOwner: null,
+          leaseExpiresAt: null,
+        },
+      });
+      await notifyTerminal({ ...job, status: 'failed', error }, 'failed');
     } finally {
+      clearInterval(heartbeat);
       controllers.delete(job.id);
     }
+  }
+
+  async function pumpOnce(): Promise<boolean> {
+    if (stopped) return false;
+    const claimed = await store.claim({ instanceId, leaseMs });
+    if (!claimed) return false;
+    await runJob(claimed);
+    return true;
   }
 
   async function pump(): Promise<void> {
     if (pumping) return;
     pumping = true;
     try {
-      while (queue.length > 0) {
-        const id = queue.shift()!;
-        const job = jobs.get(id);
-        if (!job || job.status !== 'queued') continue;
-        await runJob(job);
+      while (!stopped) {
+        const worked = await pumpOnce();
+        if (!worked) break;
       }
     } finally {
       pumping = false;
+      schedulePoll();
     }
   }
 
+  function schedulePoll(): void {
+    if (stopped || timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      void pump();
+    }, pollIntervalMs);
+  }
+
+  schedulePoll();
+
   return {
-    create(payload) {
+    async create(payload) {
       const now = new Date();
-      const job: SliceJob = {
+      const job: SliceJobDoc = {
         id: nextJobId(),
         kind: payload.kind,
         status: 'queued',
         createdAt: now,
         updatedAt: now,
         payload,
+        leaseOwner: null,
+        leaseExpiresAt: null,
       };
-      jobs.set(job.id, job);
-      queue.push(job.id);
+      const stored = await store.insert(job);
       void pump();
-      return job;
+      return toPublic(stored);
     },
-    poll(id) {
-      return jobs.get(id) ?? null;
+    async poll(id) {
+      const job = await store.get(id);
+      return job ? toPublic(job) : null;
     },
-    cancel(id) {
-      const job = jobs.get(id);
+    async cancel(id) {
+      const job = await store.get(id);
       if (!job) return false;
       if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
         return false;
       }
-      if (job.status === 'queued') {
-        const idx = queue.indexOf(id);
-        if (idx >= 0) queue.splice(idx, 1);
-        touch(job, { status: 'cancelled', error: 'cancelled' });
-        return true;
+      if (job.status === 'running') {
+        controllers.get(id)?.abort();
       }
-      controllers.get(id)?.abort();
-      touch(job, { status: 'cancelled', error: 'cancelled' });
+      await store.patch({
+        id,
+        patch: {
+          status: 'cancelled',
+          error: 'cancelled',
+          leaseOwner: null,
+          leaseExpiresAt: null,
+        },
+      });
       return true;
     },
-    list() {
-      return [...jobs.values()];
+    async list() {
+      const jobs = await store.list();
+      return jobs.map(toPublic);
+    },
+    stop() {
+      stopped = true;
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
     },
   };
 }

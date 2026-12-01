@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import { Banner, Button, PageHeader, QueryState, TableShell, Td, Th, toast } from '@balloons/ui';
 import { api } from '../api/client.js';
+import { useAuth } from '../auth/AuthContext.js';
 import { ExcelKindForm } from '../components/ExcelKindForm.js';
 import { JobStatusBadge } from '../components/JobStatusBadge.js';
 import {
@@ -32,6 +33,7 @@ async function downloadExcelFile(job: ExcelJob): Promise<void> {
 }
 
 export function ExcelPage() {
+  const { canWrite } = useAuth();
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<ExcelKind>('sku-one-sales');
   const [form, setForm] = useState<ExcelFormState>(() => defaultFormState());
@@ -102,39 +104,41 @@ export function ExcelPage() {
 
       {error ? <Banner tone="error">{error}</Banner> : null}
 
-      <section className="bb-panel space-y-4 rounded-xl p-4">
-        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {kinds.map((item) => {
-            const selected = item === kind;
-            return (
-              <button
-                key={item}
-                type="button"
-                onClick={() => {
-                  setKind(item);
-                  setForm(defaultFormState());
-                }}
-                className={[
-                  'rounded-xl border px-3 py-3 text-left text-sm font-medium transition-colors',
-                  selected
-                    ? 'border-accent bg-accent/15 text-accent dark:shadow-[0_0_18px_color-mix(in_oklch,var(--accent)_30%,transparent)]'
-                    : 'border-[var(--border)] bg-[var(--surface-secondary)] text-foreground hover:border-accent/40',
-                ].join(' ')}
-              >
-                {item}
-              </button>
-            );
-          })}
-        </div>
-        <ExcelKindForm kind={kind} value={form} onChange={setForm} />
-        <Button
-          variant="primary"
-          disabled={createMutation.isPending}
-          onClick={() => createMutation.mutate()}
-        >
-          {createMutation.isPending ? 'Creating…' : 'Create job'}
-        </Button>
-      </section>
+      {canWrite ? (
+        <section className="bb-panel space-y-4 rounded-xl p-4">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {kinds.map((item) => {
+              const selected = item === kind;
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => {
+                    setKind(item);
+                    setForm(defaultFormState());
+                  }}
+                  className={[
+                    'rounded-xl border px-3 py-3 text-left text-sm font-medium transition-colors',
+                    selected
+                      ? 'border-accent bg-accent/15 text-accent dark:shadow-[0_0_18px_color-mix(in_oklch,var(--accent)_30%,transparent)]'
+                      : 'border-[var(--border)] bg-[var(--surface-secondary)] text-foreground hover:border-accent/40',
+                  ].join(' ')}
+                >
+                  {item}
+                </button>
+              );
+            })}
+          </div>
+          <ExcelKindForm kind={kind} value={form} onChange={setForm} />
+          <Button
+            variant="primary"
+            disabled={createMutation.isPending}
+            onClick={() => createMutation.mutate()}
+          >
+            {createMutation.isPending ? 'Creating…' : 'Create job'}
+          </Button>
+        </section>
+      ) : null}
 
       {watchId && watchQuery.data ? (
         <Banner tone="info">

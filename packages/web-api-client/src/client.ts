@@ -10,6 +10,8 @@ import {
   healthResponseSchema,
   ingestHtmlRequestSchema,
   ingestHtmlResponseSchema,
+  ingestSkugrFillRequestSchema,
+  ingestSkugrFillResponseSchema,
   konkSchema,
   listKonksResponseSchema,
   listProdsResponseSchema,
@@ -30,6 +32,7 @@ import {
   seedSkugrRequestSchema,
   seedStockBandRequestSchema,
   skuSchema,
+  skugrFillPendingResponseSchema,
   skugrSchema,
   sliceJobSchema,
   slicePointSchema,
@@ -281,6 +284,16 @@ export function createWebApiClient(options: WebApiClientOptions) {
       request('POST', `/slices/${encodeURIComponent(konk)}/ingest`, {
         body: ingestHtmlRequestSchema.parse(body),
         schema: ingestHtmlResponseSchema,
+      }),
+
+    listSkugrFillPending: (konk: string) =>
+      request('GET', `/skugrs/${encodeURIComponent(konk)}/fill/pending`, {
+        schema: skugrFillPendingResponseSchema,
+      }),
+    ingestSkugrFill: (konk: string, body: z.input<typeof ingestSkugrFillRequestSchema>) =>
+      request('POST', `/skugrs/${encodeURIComponent(konk)}/fill/ingest`, {
+        body: ingestSkugrFillRequestSchema.parse(body),
+        schema: ingestSkugrFillResponseSchema,
       }),
 
     createSliceJob: (body: z.input<typeof createSliceJobRequestSchema>) =>

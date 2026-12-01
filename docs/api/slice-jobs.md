@@ -1,6 +1,8 @@
 # Slice jobs
 
-In-process queue (`createSliceJobQueue`). Kinds: `slice.run`, `compensation.run`, `stock-band.batch-correct`.
+Lease-backed queue (`createSliceJobQueue` + `JobLeaseStore`). With `SLICES_MONGO_URI` jobs persist in `slice_jobs` for multi-instance claim/reclaim. Kinds: `slice.run`, `compensation.run`, `stock-band.batch-correct`.
+
+Optional Telegram notify on terminal status — [notify.md](../modules/notify.md).
 
 ## Routes
 

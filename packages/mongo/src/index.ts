@@ -15,3 +15,4 @@ export { createMongoSliceStore, type MongoSliceStoreOptions } from './mongoSlice
 export { createMongoSliceStoreRo } from './mongoSliceStoreRo.js';
 export { createMongoManufacturerDaySalesStore } from './mongoManufacturerDaySalesStore.js';
 export { createMongoManufacturerDaySalesStoreRo } from './mongoManufacturerDaySalesStoreRo.js';
+export { createMongoJobLeaseStore, type MongoJobLeaseStoreOptions } from './mongoJobLeaseStore.js';

@@ -21,7 +21,8 @@ See [CUTOVER.md](../CUTOVER.md).
 - `createMongoCatalogStore(db)` / `createMongoCatalogStoreRo(db)`
 - `createMongoSliceStore(db, { onSliceStockMutated? })` / `createMongoSliceStoreRo(db)`
 - `createMongoManufacturerDaySalesStore(db)` / `createMongoManufacturerDaySalesStoreRo(db)`
-- `COLLECTIONS` — `konks`, `prods`, `skus`, `skugrs`, `sku_slice_months`, `sku_slice_day_metas`, `sku_manufacturer_day_sales`, `sku_stock_bands`
+- `createMongoJobLeaseStore(db, { collectionName })` — durable slice/excel job leases (`slice_jobs` / `excel_jobs`)
+- `COLLECTIONS` — catalog + months + day-metas + stock-bands + `slice_jobs` / `excel_jobs`
 - Month helpers: `toSliceMonthDate`, `toSliceMonthDayKey` (wh-compatible)
 
 RO write attempts throw `AnalyticsWriteBannedError`.
@@ -37,6 +38,7 @@ RO write attempts throw `AnalyticsWriteBannedError`.
 | `skus`                       | unique `productId`; `(konkName, isInvalid)`                |
 | `skugrs`                     | `(konkName, isSliced)`                                     |
 | `sku_stock_bands`            | `konk.name`                                                |
+| `slice_jobs` / `excel_jobs`  | unique `id`; `(status, leaseExpiresAt, createdAt)`         |
 
 Sales without `skugrIds` uses `listByKonkProdDateRange` (prod pushed into the Mongo filter).
 

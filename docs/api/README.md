@@ -16,6 +16,7 @@ Phase **5.0** — HTTP surface на memory/engine/reporting. Typed client: `@bal
 - [auth.md](./auth.md)
 - [catalog.md](./catalog.md)
 - [slices.md](./slices.md)
+- [skugr-fill.md](./skugr-fill.md)
 - [slice-jobs.md](./slice-jobs.md)
 - [corrections.md](./corrections.md)
 - [reports.md](./reports.md)
@@ -25,7 +26,7 @@ Phase **5.0** — HTTP surface на memory/engine/reporting. Typed client: `@bal
 ## Cross-cutting
 
 - **CORS:** `http://localhost:5173` (web-slices), `http://localhost:5174` (web-analytics); override via `WEB_SLICES_ORIGIN` / `WEB_ANALYTICS_ORIGIN`.
-- **Auth:** JWT HS256; in-memory users (`AUTH_USERNAME` / `AUTH_PASSWORD`).
+- **Auth:** JWT HS256; roles `admin`/`editor`/`viewer` (`AUTH_USERS` JSON or single-user fallback). Mutating methods need `editor+`; `browser-debug` needs `admin`.
 - **Persist:** default `@balloons/memory` + fixture `PageSource`. Dual Mongo via env:
   - `ANALYTICS_MONGO_URI` → RO stores for **reports / excel** (`deps.analytics`)
   - `SLICES_MONGO_URI` → RW stores for **catalog / slices / jobs / materialize**

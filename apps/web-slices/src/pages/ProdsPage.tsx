@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client.js';
+import { useAuth } from '../auth/AuthContext.js';
 import { formatApiError } from '../lib/apiError.js';
 import {
   PageHeader,
@@ -17,6 +18,7 @@ import {
 } from '@balloons/ui';
 
 export function ProdsPage() {
+  const { canWrite } = useAuth();
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const [title, setTitle] = useState('');
@@ -48,9 +50,11 @@ export function ProdsPage() {
         title="Prods"
         description="Manufacturers and brands"
         actions={
-          <Button variant="primary" onClick={() => setCreateOpen(true)}>
-            Create
-          </Button>
+          canWrite ? (
+            <Button variant="primary" onClick={() => setCreateOpen(true)}>
+              Create
+            </Button>
+          ) : undefined
         }
       />
 

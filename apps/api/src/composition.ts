@@ -1,5 +1,10 @@
 import { createFixturePageSource } from '@balloons/browser';
-import type { CatalogStore, ManufacturerDaySalesStore, SliceStore } from '@balloons/domain';
+import {
+  createNoOpNotifier,
+  type CatalogStore,
+  type ManufacturerDaySalesStore,
+  type SliceStore,
+} from '@balloons/domain';
 import {
   createInMemoryCatalogStore,
   createInMemoryManufacturerDaySalesStore,
@@ -7,9 +12,11 @@ import {
   createSeededWorld,
 } from '@balloons/memory';
 import {
+  COLLECTIONS,
   connectMongo,
   createMongoCatalogStore,
   createMongoCatalogStoreRo,
+  createMongoJobLeaseStore,
   createMongoManufacturerDaySalesStore,
   createMongoManufacturerDaySalesStoreRo,
   createMongoSliceStore,
@@ -25,10 +32,13 @@ import {
   type MaterializeDeps,
 } from '@balloons/reporting';
 import { createSliceJobQueue, noOpDelay } from '@balloons/slice-engine';
+import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAuthService } from './auth/authService.js';
+import { resolveAuthUsers } from './auth/resolveUsers.js';
 import type { AppDeps } from './deps.js';
+import { resolveNotifierFromEnv } from './notify/telegramNotifier.js';
 
 const defaultFixturesRoot = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -40,6 +50,8 @@ export type CreateAppDepsOptions = {
   jwtSecret?: string;
   username?: string;
   password?: string;
+  /** JSON array override for multi-user seed (same shape as AUTH_USERS). */
+  authUsersJson?: string;
   corsOrigins?: string[];
   /** Use seeded sample world (tests / local sandbox). Default true when memory ops. */
   seedWorld?: boolean;
@@ -114,8 +126,11 @@ async function createAnalyticsStores(params: {
 export async function createAppDeps(options: CreateAppDepsOptions = {}): Promise<AppDeps> {
   const fixturesRoot = options.fixturesRoot ?? defaultFixturesRoot;
   const jwtSecret = options.jwtSecret ?? process.env.JWT_SECRET ?? 'balloons-dev-secret';
-  const username = options.username ?? process.env.AUTH_USERNAME ?? 'admin';
-  const password = options.password ?? process.env.AUTH_PASSWORD ?? 'admin';
+  const users = resolveAuthUsers({
+    authUsersJson: options.authUsersJson,
+    username: options.username,
+    password: options.password,
+  });
   const corsOrigins = options.corsOrigins ?? [
     process.env.WEB_SLICES_ORIGIN ?? 'http://localhost:5173',
     process.env.WEB_ANALYTICS_ORIGIN ?? 'http://localhost:5174',
@@ -174,16 +189,37 @@ export async function createAppDeps(options: CreateAppDepsOptions = {}): Promise
   });
 
   const pageSource = createFixturePageSource({ fixturesRoot });
+  const instanceId = `api-${randomUUID()}`;
+  const resolvedNotify = resolveNotifierFromEnv();
+  const notifier = resolvedNotify.notifier ?? createNoOpNotifier();
+  const sliceJobStore = ops.handles
+    ? createMongoJobLeaseStore(ops.handles.db, {
+        collectionName: COLLECTIONS.sliceJobs,
+        runningStatus: 'running',
+      })
+    : undefined;
+  const excelJobStore = ops.handles
+    ? createMongoJobLeaseStore(ops.handles.db, {
+        collectionName: COLLECTIONS.excelJobs,
+        runningStatus: 'running',
+      })
+    : undefined;
   const sliceJobs = createSliceJobQueue({
     catalog: ops.stores.catalog,
     slices: ops.stores.slices,
     pageSource,
     delay: noOpDelay,
+    instanceId: `${instanceId}-slice`,
+    notifier,
+    ...(sliceJobStore ? { jobStore: sliceJobStore as never } : {}),
   });
   const excelJobs = createExcelJobQueue({
     catalog: analytics.stores.catalog,
     slices: analytics.stores.slices,
+    instanceId: `${instanceId}-excel`,
+    notifier,
     ...(useInProcessExcelBuild ? { useInProcessBuild: true } : {}),
+    ...(excelJobStore ? { jobStore: excelJobStore as never } : {}),
   });
 
   const closers = [ops.handles, analytics.handles].filter((h): h is MongoHandles => h !== null);
@@ -197,7 +233,7 @@ export async function createAppDeps(options: CreateAppDepsOptions = {}): Promise
     sliceJobs,
     excelJobs,
     auth: createAuthService({
-      users: [{ username, password }],
+      users,
       jwtSecret,
     }),
     corsOrigins,

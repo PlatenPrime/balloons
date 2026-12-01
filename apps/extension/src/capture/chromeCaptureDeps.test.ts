@@ -44,6 +44,7 @@ describe('createChromeCaptureDeps', () => {
       waitForTabComplete: vi.fn(async () => undefined),
       createClient: () => ({
         ingestHtml: vi.fn(),
+        ingestSkugrFill: vi.fn(),
       }),
     });
 
@@ -61,6 +62,7 @@ describe('createChromeCaptureDeps', () => {
       waitForTabComplete: vi.fn(async () => undefined),
       createClient: () => ({
         ingestHtml: vi.fn(),
+        ingestSkugrFill: vi.fn(),
       }),
     });
 
@@ -92,7 +94,7 @@ describe('createChromeCaptureDeps', () => {
       queryTabs: vi.fn(async () => []),
       createTab: vi.fn(async () => ({ id: 1 })),
       waitForTabComplete: vi.fn(async () => undefined),
-      createClient: () => ({ ingestHtml }),
+      createClient: () => ({ ingestHtml, ingestSkugrFill: vi.fn() }),
     });
 
     await expect(

@@ -19,8 +19,9 @@ npm run dev:web-analytics
 | ---------- | -------------------------------------------------------------------------------------------- |
 | Port       | `5174` (`strictPort`)                                                                        |
 | Env        | `VITE_API_URL`, `VITE_SLICES_APP_URL` (default `http://localhost:5173`) — см. `.env.example` |
-| Demo login | `admin` / `admin`                                                                            |
+| Demo login | `admin` / `admin` (role в `balloons.web-analytics.role`)                                     |
 | Token key  | `balloons.web-analytics.token` (отдельный от web-slices)                                     |
+| Roles      | `viewer` — reports only (Excel nav скрыт); `editor`/`admin` — create/cancel excel jobs       |
 
 Live analytics: API `ANALYTICS_MONGO_URI` (Phase 7 RO). Без URI — memory seed (`air` / `sample-prod`, demo points 2026-07-14…16).
 

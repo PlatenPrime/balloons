@@ -1,6 +1,8 @@
 # Excel jobs
 
-CI kinds only (`EXCEL_SKU_KINDS`). Queue from `createExcelJobQueue` (in-process build by default in tests/dev).
+CI kinds only (`EXCEL_SKU_KINDS`). Lease-backed queue (`createExcelJobQueue` + `JobLeaseStore`). With `SLICES_MONGO_URI` jobs persist in `excel_jobs`.
+
+Optional Telegram notify on terminal status — [notify.md](../modules/notify.md).
 
 ## Routes
 

@@ -43,6 +43,20 @@ const INDEX_SPECS: Array<{ collection: string; indexes: IndexDescription[] }> = 
     collection: COLLECTIONS.skuStockBands,
     indexes: [{ key: { 'konk.name': 1 }, name: 'konk_name' }],
   },
+  {
+    collection: COLLECTIONS.sliceJobs,
+    indexes: [
+      { key: { id: 1 }, unique: true, name: 'id_uq' },
+      { key: { status: 1, leaseExpiresAt: 1, createdAt: 1 }, name: 'claim' },
+    ],
+  },
+  {
+    collection: COLLECTIONS.excelJobs,
+    indexes: [
+      { key: { id: 1 }, unique: true, name: 'id_uq' },
+      { key: { status: 1, leaseExpiresAt: 1, createdAt: 1 }, name: 'claim' },
+    ],
+  },
 ];
 
 export type EnsureIndexesResult = {

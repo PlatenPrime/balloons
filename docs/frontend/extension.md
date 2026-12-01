@@ -67,9 +67,12 @@ web-slices: pending list for konk
 - `storage`, `scripting`, `tabs`
 - `host_permissions`: `http://localhost:3000/*`, `http://*/*`, `https://*/*` (generic konk URLs)
 
-## Не в scope MVP
+## Skugr fill (Phase 11)
 
-- Skugr-fill отдельный канал (backlog ROADMAP)
+Bridge types `FILL_CAPTURE_REQUEST` / `FILL_CAPTURE_RESULT` → `POST /skugrs/:konk/fill/ingest`. UI: `SkugrFillPanel` on skugr detail (Capture + paste).
+
+## Не в scope
+
 - Warehouse / unrelated site automation
 - Chrome Web Store / fixed extension ID
 - Cart-only konk HTML paths (`balun` / `dojdevik`) — ограничение API parsers
@@ -79,6 +82,7 @@ web-slices: pending list for konk
 - [x] `apps/extension` MV3
 - [x] Bridge с JWT / session из web-slices
 - [x] Capture HTML → pending/ingest API
+- [x] Skugr-fill client channel
 - [x] `docs/frontend/extension.md`
 - [x] Phase 9: ingest panel explains EXTENSION_UNAVAILABLE / TIMEOUT / empty pending
 

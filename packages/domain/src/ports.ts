@@ -99,3 +99,8 @@ export type SliceStockMutatedEvent = {
 };
 
 export type OnSliceStockMutated = (event: SliceStockMutatedEvent) => void | Promise<void>;
+
+/** Platform notifications (Telegram in production; mock/no-op in tests). */
+export type Notifier = {
+  notify(message: string): Promise<void>;
+};

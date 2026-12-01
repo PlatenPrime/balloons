@@ -12,7 +12,7 @@ export function createExcelJobsRouter(deps: AppDeps): Router {
     '/excel-jobs',
     asyncHandler(async (req, res) => {
       const body = createExcelJobRequestSchema.parse(req.body);
-      const job = deps.excelJobs.create({
+      const job = await deps.excelJobs.create({
         kind: body.kind,
         params: body.params,
       });
@@ -23,14 +23,15 @@ export function createExcelJobsRouter(deps: AppDeps): Router {
   router.get(
     '/excel-jobs',
     asyncHandler(async (_req, res) => {
-      res.status(200).json({ items: deps.excelJobs.list().map(serializeExcelJob) });
+      const items = await deps.excelJobs.list();
+      res.status(200).json({ items: items.map(serializeExcelJob) });
     }),
   );
 
   router.get(
     '/excel-jobs/:id',
     asyncHandler(async (req, res) => {
-      const job = deps.excelJobs.poll(pathParam(req, 'id'));
+      const job = await deps.excelJobs.poll(pathParam(req, 'id'));
       if (!job) throw new HttpError(404, 'excel_job_not_found');
       res.status(200).json(serializeExcelJob(job));
     }),
@@ -40,10 +41,10 @@ export function createExcelJobsRouter(deps: AppDeps): Router {
     '/excel-jobs/:id/cancel',
     asyncHandler(async (req, res) => {
       const id = pathParam(req, 'id');
-      const existing = deps.excelJobs.poll(id);
+      const existing = await deps.excelJobs.poll(id);
       if (!existing) throw new HttpError(404, 'excel_job_not_found');
-      deps.excelJobs.cancel(id);
-      const job = deps.excelJobs.poll(id);
+      await deps.excelJobs.cancel(id);
+      const job = await deps.excelJobs.poll(id);
       if (!job) throw new HttpError(404, 'excel_job_not_found');
       res.status(200).json(serializeExcelJob(job));
     }),
@@ -52,7 +53,7 @@ export function createExcelJobsRouter(deps: AppDeps): Router {
   router.get(
     '/excel-jobs/:id/file',
     asyncHandler(async (req, res) => {
-      const file = deps.excelJobs.getFile(pathParam(req, 'id'));
+      const file = await deps.excelJobs.getFile(pathParam(req, 'id'));
       if (!file) throw new HttpError(404, 'excel_file_not_ready');
       res.setHeader(
         'content-type',
