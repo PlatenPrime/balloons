@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode, SVGProps } from 'react';
+import type { ComponentType, CSSProperties, ReactNode, SVGProps } from 'react';
 import { useMemo, useState } from 'react';
 import {
   ArrowRightArrowLeft,
@@ -52,6 +52,8 @@ export type AppShellNavItem = {
   label: string;
   end?: boolean;
   group?: string;
+  /** CSS color for active mark; defaults to brand `--accent`. */
+  accent?: string;
 };
 
 type NavGroup = { label: string; items: AppShellNavItem[] };
@@ -235,7 +237,11 @@ function Brand({
   return (
     <div className="flex items-center gap-2 px-1">
       <span
-        className="size-2.5 shrink-0 rounded-full bg-accent dark:shadow-[0_0_12px_var(--accent)]"
+        className="size-2.5 shrink-0 rounded-full dark:shadow-[0_0_12px_color-mix(in_oklch,var(--accent)_55%,transparent)]"
+        style={{
+          background:
+            'linear-gradient(135deg, var(--accent), var(--chart-1) 45%, var(--chart-2) 100%)',
+        }}
         aria-hidden
       />
       {collapsed ? (
@@ -298,18 +304,21 @@ function NavRow({
   onNavigate?: () => void;
 }) {
   const Icon = ICONS[item.to] ?? ChartColumn;
+  const accent = item.accent ?? 'var(--accent)';
+  const accentVars = { '--nav-accent': accent } as CSSProperties;
   return (
     <NavLink
       to={item.to}
       {...(item.end === true ? { end: true } : {})}
       title={item.label}
       onClick={() => onNavigate?.()}
+      style={accentVars}
       className={({ isActive }) =>
         [
           'flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
           iconOnly ? 'justify-center' : '',
           isActive
-            ? 'bg-accent/15 text-accent dark:shadow-[inset_2px_0_0_var(--accent),0_0_18px_color-mix(in_oklch,var(--accent)_35%,transparent)]'
+            ? 'bg-[color-mix(in_oklch,var(--nav-accent)_15%,transparent)] text-[var(--nav-accent)] dark:shadow-[inset_2px_0_0_var(--nav-accent),0_0_18px_color-mix(in_oklch,var(--nav-accent)_35%,transparent)]'
             : 'text-foreground/80 hover:bg-foreground/5 hover:text-foreground',
         ].join(' ')
       }

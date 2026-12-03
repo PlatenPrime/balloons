@@ -28,21 +28,19 @@ beforeEach(() => {
 
 afterEach(() => cleanup());
 
-function renderShell() {
+function renderShell(
+  navItems: Array<{ to: string; label: string; group?: string; accent?: string }> = [
+    { to: '/sales', label: 'Sales', group: 'Reports' },
+    { to: '/stock', label: 'Stock', group: 'Reports' },
+  ],
+) {
   const onLogout = vi.fn();
   render(
     <MemoryRouter initialEntries={['/sales']}>
       <Routes>
         <Route
           element={
-            <AppShell
-              productLabel="balloons / analytics"
-              navItems={[
-                { to: '/sales', label: 'Sales', group: 'Reports' },
-                { to: '/stock', label: 'Stock', group: 'Reports' },
-              ]}
-              onLogout={onLogout}
-            />
+            <AppShell productLabel="balloons / analytics" navItems={navItems} onLogout={onLogout} />
           }
         >
           <Route path="/sales" element={<div>Sales page</div>} />
@@ -78,5 +76,15 @@ describe('AppShell', () => {
     const { onLogout } = renderShell();
     await user.click(screen.getAllByRole('button', { name: 'Log out' })[0]!);
     expect(onLogout).toHaveBeenCalledOnce();
+  });
+
+  it('applies per-item accent on the active nav link', () => {
+    renderShell([
+      { to: '/sales', label: 'Sales', group: 'Reports', accent: 'var(--chart-1)' },
+      { to: '/stock', label: 'Stock', group: 'Reports', accent: 'var(--chart-2)' },
+    ]);
+    const sales = screen.getAllByRole('link', { name: 'Sales' })[0]!;
+    expect(sales.style.getPropertyValue('--nav-accent')).toBe('var(--chart-1)');
+    expect(sales.className).toContain('text-[var(--nav-accent)]');
   });
 });

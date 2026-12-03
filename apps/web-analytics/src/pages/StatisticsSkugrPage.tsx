@@ -115,8 +115,12 @@ export function StatisticsSkugrPage() {
 
       {skusQuery.data ? (
         <MetricStrip>
-          <Metric label={skusQuery.data.skugrTitle} value={`${skusQuery.data.all.salesPcs} pcs`} />
-          <Metric label="Sales UAH" value={skusQuery.data.all.salesUah} />
+          <Metric
+            label={skusQuery.data.skugrTitle}
+            value={`${skusQuery.data.all.salesPcs} pcs`}
+            accent="var(--chart-1)"
+          />
+          <Metric label="Sales UAH" value={skusQuery.data.all.salesUah} accent="var(--chart-2)" />
         </MetricStrip>
       ) : null}
 

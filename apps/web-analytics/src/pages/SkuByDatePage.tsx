@@ -111,10 +111,14 @@ export function SkuByDatePage() {
       >
         {query.data ? (
           <MetricStrip>
-            <Metric label="Sales pcs" value={query.data.sales} />
-            <Metric label="Revenue" value={query.data.revenue} />
-            <Metric label="Price" value={query.data.price} />
-            <Metric label="Delivery day" value={query.data.isDeliveryDay ? 'yes' : 'no'} />
+            <Metric label="Sales pcs" value={query.data.sales} accent="var(--chart-1)" />
+            <Metric label="Revenue" value={query.data.revenue} accent="var(--chart-2)" />
+            <Metric label="Price" value={query.data.price} accent="var(--chart-3)" />
+            <Metric
+              label="Delivery day"
+              value={query.data.isDeliveryDay ? 'yes' : 'no'}
+              accent="var(--chart-6)"
+            />
           </MetricStrip>
         ) : null}
       </QueryState>

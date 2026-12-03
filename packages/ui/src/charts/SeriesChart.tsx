@@ -67,6 +67,9 @@ export function SeriesChart({
                 fill={line.color}
                 fillOpacity={0.18}
                 strokeWidth={2.25}
+                style={{
+                  filter: `drop-shadow(0 0 6px color-mix(in oklch, ${line.color} 55%, transparent))`,
+                }}
               />
             ))}
           </AreaChart>
@@ -86,6 +89,9 @@ export function SeriesChart({
                 stroke={line.color}
                 dot={false}
                 strokeWidth={2.25}
+                style={{
+                  filter: `drop-shadow(0 0 6px color-mix(in oklch, ${line.color} 55%, transparent))`,
+                }}
               />
             ))}
           </LineChart>

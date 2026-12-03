@@ -55,8 +55,8 @@ export function SalesPage() {
 
       {summary ? (
         <MetricStrip>
-          <Metric label="Sales pcs" value={summary.salesPcs} />
-          <Metric label="Sales UAH" value={summary.salesUah} />
+          <Metric label="Sales pcs" value={summary.salesPcs} accent="var(--chart-1)" />
+          <Metric label="Sales UAH" value={summary.salesUah} accent="var(--chart-2)" />
         </MetricStrip>
       ) : null}
 

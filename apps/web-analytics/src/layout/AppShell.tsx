@@ -5,11 +5,11 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.js';
 
 const allNavItems = [
-  { to: '/sales', label: 'Sales', group: 'Reports' },
-  { to: '/stock', label: 'Stock', group: 'Reports' },
-  { to: '/statistics', label: 'Statistics', group: 'Reports' },
-  { to: '/comparison', label: 'Comparison', group: 'Compare' },
-  { to: '/excel', label: 'Excel', group: 'Export', writeOnly: true },
+  { to: '/sales', label: 'Sales', group: 'Reports', accent: 'var(--chart-1)' },
+  { to: '/stock', label: 'Stock', group: 'Reports', accent: 'var(--chart-2)' },
+  { to: '/statistics', label: 'Statistics', group: 'Reports', accent: 'var(--chart-3)' },
+  { to: '/comparison', label: 'Comparison', group: 'Compare', accent: 'var(--chart-5)' },
+  { to: '/excel', label: 'Excel', group: 'Export', accent: 'var(--chart-4)', writeOnly: true },
 ] as const;
 
 export function AppShell() {
@@ -20,7 +20,7 @@ export function AppShell() {
     () =>
       allNavItems
         .filter((item) => canWrite || !('writeOnly' in item && item.writeOnly))
-        .map(({ to, label, group }) => ({ to, label, group })),
+        .map(({ to, label, group, accent }) => ({ to, label, group, accent })),
     [canWrite],
   );
 

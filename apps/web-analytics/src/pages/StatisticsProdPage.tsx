@@ -51,8 +51,8 @@ export function StatisticsProdPage() {
 
       {query.data ? (
         <MetricStrip>
-          <Metric label="Sales pcs" value={query.data.all.salesPcs} />
-          <Metric label="Sales UAH" value={query.data.all.salesUah} />
+          <Metric label="Sales pcs" value={query.data.all.salesPcs} accent="var(--chart-1)" />
+          <Metric label="Sales UAH" value={query.data.all.salesUah} accent="var(--chart-2)" />
         </MetricStrip>
       ) : null}
 

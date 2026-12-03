@@ -3,9 +3,9 @@
 @import '@heroui/styles';
 
 /*
- * Lattice palette. Dark is the source of truth (void field, amber light,
- * cyan / magenta / yellow / red as the data spectrum). Light is the same
- * hues pulled down for contrast, without glow.
+ * Lattice palette. Dark is the source of truth (void field, cyan brand,
+ * magenta / yellow / violet / amber / red / blue as the data spectrum).
+ * Light is the same hues pulled down for contrast, without glow.
  * Unlayered so these win over HeroUI's @layer base theme.
  */
 
@@ -29,8 +29,8 @@
   --muted: oklch(0.46 0.03 280);
   --default: oklch(0.94 0.012 80);
   --default-foreground: var(--foreground);
-  --accent: oklch(0.48 0.14 55);
-  --accent-foreground: oklch(0.99 0.01 80);
+  --accent: oklch(0.48 0.12 205);
+  --accent-foreground: oklch(0.99 0.01 205);
   --success: oklch(0.46 0.11 200);
   --success-foreground: oklch(0.99 0.01 200);
   --warning: oklch(0.58 0.13 95);
@@ -51,13 +51,13 @@
   --segment: var(--surface);
   --segment-foreground: var(--foreground);
   --backdrop: oklch(0.22 0.03 280 / 0.35);
-  --chart-1: oklch(0.5 0.15 55);
-  --chart-2: oklch(0.48 0.12 205);
-  --chart-3: oklch(0.48 0.18 330);
-  --chart-4: oklch(0.55 0.14 95);
+  --chart-1: oklch(0.48 0.18 330);
+  --chart-2: oklch(0.55 0.14 95);
+  --chart-3: oklch(0.46 0.16 300);
+  --chart-4: oklch(0.5 0.15 55);
   --chart-5: oklch(0.5 0.2 25);
-  --chart-6: oklch(0.46 0.16 300);
-  --chart-7: oklch(0.46 0.12 255);
+  --chart-6: oklch(0.46 0.12 255);
+  --chart-7: oklch(0.5 0.1 165);
   --radius: 0.75rem;
   --field-radius: calc(var(--radius) * 1.15);
   --font-sans: 'Geist Variable', system-ui, sans-serif;
@@ -83,8 +83,8 @@
   --muted: oklch(0.74 0.02 80);
   --default: oklch(0.24 0.024 280);
   --default-foreground: var(--foreground);
-  --accent: oklch(0.78 0.17 55);
-  --accent-foreground: oklch(0.16 0.03 55);
+  --accent: oklch(0.82 0.14 205);
+  --accent-foreground: oklch(0.16 0.03 205);
   --success: oklch(0.82 0.13 200);
   --success-foreground: oklch(0.16 0.03 200);
   --warning: oklch(0.88 0.15 95);
@@ -105,13 +105,13 @@
   --segment: oklch(0.22 0.024 280);
   --segment-foreground: var(--foreground);
   --backdrop: oklch(0.08 0.02 280 / 0.72);
-  --chart-1: oklch(0.78 0.17 55);
-  --chart-2: oklch(0.82 0.14 205);
-  --chart-3: oklch(0.72 0.21 330);
-  --chart-4: oklch(0.88 0.15 95);
+  --chart-1: oklch(0.72 0.21 330);
+  --chart-2: oklch(0.88 0.15 95);
+  --chart-3: oklch(0.7 0.18 300);
+  --chart-4: oklch(0.78 0.17 55);
   --chart-5: oklch(0.68 0.22 25);
-  --chart-6: oklch(0.7 0.18 300);
-  --chart-7: oklch(0.7 0.13 255);
+  --chart-6: oklch(0.7 0.13 255);
+  --chart-7: oklch(0.75 0.12 165);
   --radius: 0.75rem;
   --field-radius: calc(var(--radius) * 1.15);
   --font-sans: 'Geist Variable', system-ui, sans-serif;
@@ -183,13 +183,6 @@ body {
 
 .bb-table tbody tr:hover {
   background: color-mix(in oklch, var(--accent) 9%, transparent);
-}
-
-.dark .bb-chart .recharts-line-curve,
-.dark .bb-chart .recharts-area-curve,
-[data-theme='dark'] .bb-chart .recharts-line-curve,
-[data-theme='dark'] .bb-chart .recharts-area-curve {
-  filter: drop-shadow(0 0 6px color-mix(in oklch, var(--accent) 55%, transparent));
 }
 
 main a {

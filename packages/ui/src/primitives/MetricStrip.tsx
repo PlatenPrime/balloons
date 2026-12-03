@@ -1,10 +1,22 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
-export function Metric({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
+export function Metric({
+  label,
+  value,
+  hint,
+  accent = 'var(--accent)',
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: string;
+  /** CSS color for the left bar; defaults to brand `--accent`. */
+  accent?: string;
+}) {
   return (
     <div className="bb-panel relative min-w-36 flex-1 overflow-hidden rounded-xl px-4 py-3 pl-5">
       <span
-        className="absolute inset-y-3 left-0 w-0.5 rounded-full bg-accent dark:shadow-[0_0_12px_var(--accent)]"
+        className="absolute inset-y-3 left-0 w-0.5 rounded-full dark:shadow-[0_0_12px_var(--metric-accent)]"
+        style={{ background: accent, ['--metric-accent' as string]: accent } as CSSProperties}
         aria-hidden
       />
       <div className="text-[11px] font-medium tracking-[0.14em] text-muted uppercase">{label}</div>

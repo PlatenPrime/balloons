@@ -15,9 +15,9 @@ HeroUI v3 (`@heroui/react` + `@heroui/styles`) stays. The license is Apache-2.0 
 Dark is the source of truth and the boot default when `localStorage` key `balloons.ui.theme` is empty.
 
 - Field: `oklch(0.13 0.02 280)`
-- Accent: amber `oklch(0.78 0.17 55)`
-- Spectrum for charts and status: cyan, magenta, yellow, red, violet, blue (`--chart-1` … `--chart-7`)
-- Glow only on the active nav mark, focus, and chart strokes
+- Brand accent: cyan `oklch(0.82 0.14 205)` (buttons, focus, links)
+- Data spectrum `--chart-1` … `--chart-7`: magenta, yellow, violet, amber, red, blue, teal (amber is chart-only, not brand)
+- Glow on the active nav mark (per-item or brand), focus, and each chart stroke in its own series color
 
 Light uses the same hues, darkened for contrast, with no glow. Tokens override HeroUI's own `--background`, `--foreground`, `--surface`, `--overlay`, `--border`, `--field-background`, `--field-border`, and `--accent`, so drawers and fields follow the palette.
 
@@ -31,11 +31,12 @@ Panels are solid: `.bb-panel`. `.bb-glass` and `.bb-glass-solid` are aliases of 
 
 ## Shell
 
-`AppShell` takes `productLabel`, `navItems` (`to`, `label`, optional `group`, optional `end`), `onLogout`, and an optional `footerItem` (slices uses it for Status, so Health is not a primary group).
+`AppShell` takes `productLabel`, `navItems` (`to`, `label`, optional `group`, optional `end`, optional `accent` CSS color), `onLogout`, and an optional `footerItem` (slices uses it for Status, so Health is not a primary group). Active nav uses `accent` when set, otherwise brand `--accent`. The brand mark is a cyan → magenta → yellow gradient.
 
 - Sidebar groups, icons, collapse to icons (`balloons.ui.sidebar`)
 - Top bar: HeroUI breadcrumbs (from `PageHeader` `crumbs`, otherwise the active nav group), theme, log out
 - Mobile: the same groups in a HeroUI drawer
+- `Metric` accepts optional `accent` for the left bar (defaults to brand `--accent`)
 
 ## Public API
 
@@ -46,7 +47,7 @@ Panels are solid: `.bb-panel`. `.bb-glass` and `.bb-glass-solid` are aliases of 
 | `MultiSelect`, `joinMultiValue`, `splitMultiValue` | Multiple HeroUI select and the comma wire helpers                                      |
 | `DateRangeField`, `Segmented`                      | Calendar range (ISO dates) and preset buttons                                          |
 | `Badge`, `Banner`                                  | Chip status and form-error strip                                                       |
-| `Metric`, `MetricStrip`                            | Summary figures                                                                        |
+| `Metric`, `MetricStrip`                            | Summary figures; optional `Metric` `accent`                                            |
 | `Tabs`, `TabPanel`                                 | HeroUI tabs with the kit's `items` / `value` / `onChange`                              |
 | `TableShell`, `Th`, `Td`                           | Sticky header, row hover, optional `numeric`                                           |
 | `VirtualizedTable`                                 | Windowed rows (`@tanstack/react-virtual`) for large lists                              |

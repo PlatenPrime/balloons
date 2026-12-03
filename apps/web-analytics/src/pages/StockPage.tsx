@@ -55,7 +55,7 @@ export function StockPage() {
 
       {summary ? (
         <MetricStrip>
-          <Metric label="Stock last" value={summary.stockLast ?? '—'} />
+          <Metric label="Stock last" value={summary.stockLast ?? '—'} accent="var(--chart-2)" />
         </MetricStrip>
       ) : null}
 
