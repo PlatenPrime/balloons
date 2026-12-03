@@ -35,7 +35,7 @@ const allNavItems = [
 ] as const;
 
 export function AppShell() {
-  const { logout, canWrite } = useAuth();
+  const { logout, canWrite, profile } = useAuth();
   const navigate = useNavigate();
 
   const navItems = useMemo(
@@ -51,6 +51,7 @@ export function AppShell() {
       productLabel="balloons / slices"
       navItems={navItems}
       footerItem={{ to: '/health', label: 'Status' }}
+      {...(profile ? { user: profile } : {})}
       onLogout={() => {
         logout();
         void navigate('/login', { replace: true });

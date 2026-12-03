@@ -25,7 +25,7 @@ export { Skeleton, ChartSkeleton, TableSkeleton } from './primitives/Skeleton.js
 export { DateRangeField } from './primitives/DateRangeField.js';
 export { Segmented } from './primitives/Segmented.js';
 export { UiProvider, toast } from './primitives/UiProvider.js';
-export { AppShell, type AppShellNavItem } from './layout/AppShell.js';
+export { AppShell, type AppShellNavItem, type AppShellUser } from './layout/AppShell.js';
 export { SeriesChart, type SeriesPoint } from './charts/SeriesChart.js';
 export { PieChartCard, type PieSlice } from './charts/PieChartCard.js';
 export { ThemeToggle } from './theme/ThemeToggle.js';

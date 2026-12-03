@@ -71,6 +71,52 @@ describe('AppShell', () => {
     ).toBe('true');
   });
 
+  it('shows the signed-in name and avatar', () => {
+    render(
+      <MemoryRouter initialEntries={['/sales']}>
+        <Routes>
+          <Route
+            element={
+              <AppShell
+                productLabel="balloons / analytics"
+                navItems={[{ to: '/sales', label: 'Sales' }]}
+                onLogout={() => {}}
+                user={{ displayName: 'Ivan Marchenko', avatarUrl: 'https://cdn.example/a.png' }}
+              />
+            }
+          >
+            <Route path="/sales" element={<div>Sales page</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByText('Ivan Marchenko').length).toBeGreaterThan(0);
+    expect(document.querySelector('img')?.getAttribute('src')).toBe('https://cdn.example/a.png');
+  });
+
+  it('falls back to initials when there is no avatar', () => {
+    render(
+      <MemoryRouter initialEntries={['/sales']}>
+        <Routes>
+          <Route
+            element={
+              <AppShell
+                productLabel="balloons / analytics"
+                navItems={[{ to: '/sales', label: 'Sales' }]}
+                onLogout={() => {}}
+                user={{ displayName: 'Ivan Marchenko', avatarUrl: null }}
+              />
+            }
+          >
+            <Route path="/sales" element={<div>Sales page</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getAllByText('IM').length).toBeGreaterThan(0);
+    expect(document.querySelector('img')).toBeNull();
+  });
+
   it('calls onLogout', async () => {
     const user = userEvent.setup();
     const { onLogout } = renderShell();

@@ -40,6 +40,11 @@ describe('createAuthService role claims', () => {
     const login = await auth.login('ed', 'ed');
     expect(login?.role).toBe('editor');
     const verified = await auth.verify(login!.token);
-    expect(verified).toEqual({ username: 'ed', role: 'editor' });
+    expect(verified).toEqual({
+      username: 'ed',
+      role: 'editor',
+      displayName: 'ed',
+      avatarUrl: null,
+    });
   });
 });

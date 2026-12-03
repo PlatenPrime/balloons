@@ -13,7 +13,7 @@ const allNavItems = [
 ] as const;
 
 export function AppShell() {
-  const { logout, canWrite } = useAuth();
+  const { logout, canWrite, profile } = useAuth();
   const navigate = useNavigate();
 
   const navItems = useMemo(
@@ -28,6 +28,7 @@ export function AppShell() {
     <UiAppShell
       productLabel="balloons / analytics"
       navItems={navItems}
+      {...(profile ? { user: profile } : {})}
       onLogout={() => {
         logout();
         void navigate('/login', { replace: true });

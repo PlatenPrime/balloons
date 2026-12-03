@@ -47,8 +47,18 @@ async function waitForExcelJob(
 describe('Phase 5.0 API smoke', () => {
   it('rejects protected routes without JWT', async () => {
     const { app } = await createTestApp();
-    const res = await request(app).get('/catalog/konks');
-    expect(res.status).toBe(401);
+    const catalog = await request(app).get('/catalog/konks');
+    expect(catalog.status).toBe(401);
+    expect(catalog.body).toEqual({ error: 'unauthorized' });
+
+    const reports = await request(app).get('/reports/sales-series').query({
+      konk: 'air',
+      prod: 'sample-prod',
+      dateFrom: '2026-07-14',
+      dateTo: '2026-07-16',
+    });
+    expect(reports.status).toBe(401);
+    expect(reports.body).toEqual({ error: 'unauthorized' });
   });
 
   it('login → me and CORS allowlist', async () => {
@@ -66,7 +76,12 @@ describe('Phase 5.0 API smoke', () => {
       .get('/auth/me')
       .set('authorization', `Bearer ${login.body.token}`);
     expect(me.status).toBe(200);
-    expect(me.body).toEqual({ username: 'admin', role: 'admin' });
+    expect(me.body).toEqual({
+      username: 'admin',
+      role: 'admin',
+      displayName: 'admin',
+      avatarUrl: null,
+    });
 
     const corsSlices = await request(app).get('/health').set('origin', 'http://localhost:5173');
     expect(corsSlices.headers['access-control-allow-origin']).toBe('http://localhost:5173');

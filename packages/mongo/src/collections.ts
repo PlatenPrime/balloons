@@ -3,6 +3,8 @@ export const COLLECTIONS = {
   prods: 'prods',
   skus: 'skus',
   skugrs: 'skugrs',
+  users: 'users',
+  roles: 'roles',
   skuSliceMonths: 'sku_slice_months',
   skuSliceDayMetas: 'sku_slice_day_metas',
   skuManufacturerDaySales: 'sku_manufacturer_day_sales',

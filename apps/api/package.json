@@ -19,14 +19,17 @@
     "@balloons/reporting": "*",
     "@balloons/slice-engine": "*",
     "@balloons/web-api-client": "*",
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "jose": "^6.1.0",
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.5",
+    "mongodb-memory-server": "^11.4.0",
     "tsx": "^4.20.6"
   }
 }

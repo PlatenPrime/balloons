@@ -26,10 +26,10 @@ Phase **5.0** — HTTP surface на memory/engine/reporting. Typed client: `@bal
 ## Cross-cutting
 
 - **CORS:** `http://localhost:5173` (web-slices), `http://localhost:5174` (web-analytics); override via `WEB_SLICES_ORIGIN` / `WEB_ANALYTICS_ORIGIN`.
-- **Auth:** JWT HS256; roles `admin`/`editor`/`viewer` (`AUTH_USERS` JSON or single-user fallback). Mutating methods need `editor+`; `browser-debug` needs `admin`.
+- **Auth:** JWT HS256; roles `admin`/`editor`/`viewer`. Backend: `AUTH_USERS` → else WH `users` bcrypt via `ANALYTICS_MONGO_URI` → else `AUTH_USERNAME`/`PASSWORD`. See [auth.md](./auth.md). Mutating methods need `editor+`; `browser-debug` needs `admin`.
 - **Persist:** default `@balloons/memory` + fixture `PageSource`. Dual Mongo via env:
-  - `ANALYTICS_MONGO_URI` → RO stores for **reports / excel** (`deps.analytics`)
-  - `SLICES_MONGO_URI` → RW stores for **catalog / slices / jobs / materialize**
+  - `ANALYTICS_MONGO_URI` → RO stores for **reports / excel / GET catalog filters / WH login** (`deps.analytics`)
+  - `SLICES_MONGO_URI` → RW stores for **catalog mutations / slices / jobs / materialize** (`deps.catalog`)
   - Live writes banned on analytics adapters until an explicit cutover Go — [CUTOVER](../CUTOVER.md), [mongo.md](../modules/mongo.md)
 - **Client:** `packages/web-api-client` — Zod DTO + `createWebApiClient`.
 
@@ -40,3 +40,5 @@ npm run dev:api
 ```
 
 Defaults: port `3000`, user `admin` / `admin`. Env template: `apps/api/.env.example`.
+
+Copy to **`apps/api/.env`** (gitignored). On boot `index` loads that file via `process.loadEnvFile` (path relative to the package, not cwd). Without `ANALYTICS_MONGO_URI` reports and catalog GETs stay on memory seed; with it — live RO Mongo (including peer `konks` for filters). Startup log shows `persist: analytics=mongo-ro|memory`.

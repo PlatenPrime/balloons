@@ -9,15 +9,16 @@ export const loginRequestSchema = z.object({
   password: z.string().min(1),
 });
 
-export const loginResponseSchema = z.object({
-  token: z.string(),
-  user: z.object({
-    username: z.string(),
-    role: roleSchema,
-  }),
-});
-
-export const meResponseSchema = z.object({
+export const authUserSchema = z.object({
   username: z.string(),
   role: roleSchema,
+  displayName: z.string(),
+  avatarUrl: z.string().nullable(),
 });
+
+export const loginResponseSchema = z.object({
+  token: z.string(),
+  user: authUserSchema,
+});
+
+export const meResponseSchema = authUserSchema;

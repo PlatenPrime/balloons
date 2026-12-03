@@ -22,7 +22,6 @@ import {
   createMongoSliceStore,
   createMongoSliceStoreRo,
   ensureIndexes,
-  ensureIndexesBestEffort,
   type MongoHandles,
 } from '@balloons/mongo';
 import {
@@ -35,8 +34,8 @@ import { createSliceJobQueue, noOpDelay } from '@balloons/slice-engine';
 import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createAuthService } from './auth/authService.js';
-import { resolveAuthUsers } from './auth/resolveUsers.js';
+import { createCompositionAuth } from './auth/createCompositionAuth.js';
+import { resolveAuthMode } from './auth/resolveAuthMode.js';
 import type { AppDeps } from './deps.js';
 import { resolveNotifierFromEnv } from './notify/telegramNotifier.js';
 
@@ -107,10 +106,12 @@ async function createAnalyticsStores(params: {
   ops: StoreTrio;
 }): Promise<{ stores: StoreTrio; handles: MongoHandles | null }> {
   if (params.analyticsMongoUri) {
+    // Live indexes already exist in WH. createIndexes here is a write and can stall boot
+    // on Atlas before listen(), so login never comes up.
     const handles = await connectMongo(params.analyticsMongoUri, {
-      readPreference: 'secondaryPreferred',
+      readPreference: 'primaryPreferred',
+      serverSelectionTimeoutMS: 10_000,
     });
-    await ensureIndexesBestEffort(handles.db);
     return {
       stores: {
         catalog: createMongoCatalogStoreRo(handles.db),
@@ -126,11 +127,6 @@ async function createAnalyticsStores(params: {
 export async function createAppDeps(options: CreateAppDepsOptions = {}): Promise<AppDeps> {
   const fixturesRoot = options.fixturesRoot ?? defaultFixturesRoot;
   const jwtSecret = options.jwtSecret ?? process.env.JWT_SECRET ?? 'balloons-dev-secret';
-  const users = resolveAuthUsers({
-    authUsersJson: options.authUsersJson,
-    username: options.username,
-    password: options.password,
-  });
   const corsOrigins = options.corsOrigins ?? [
     process.env.WEB_SLICES_ORIGIN ?? 'http://localhost:5173',
     process.env.WEB_ANALYTICS_ORIGIN ?? 'http://localhost:5174',
@@ -142,6 +138,12 @@ export async function createAppDeps(options: CreateAppDepsOptions = {}): Promise
   const slicesMongoUri = Object.hasOwn(options, 'slicesMongoUri')
     ? options.slicesMongoUri
     : process.env.SLICES_MONGO_URI;
+  const authMode = resolveAuthMode({
+    authUsersJson: options.authUsersJson,
+    username: options.username,
+    password: options.password,
+    analyticsMongoUri,
+  });
 
   // Seed demo world only for memory ops (not when slices URI is set).
   const seedWorld = options.seedWorld !== false && !slicesMongoUri;
@@ -224,6 +226,12 @@ export async function createAppDeps(options: CreateAppDepsOptions = {}): Promise
 
   const closers = [ops.handles, analytics.handles].filter((h): h is MongoHandles => h !== null);
 
+  const auth = createCompositionAuth({
+    jwtSecret,
+    authMode,
+    analyticsDb: analytics.handles?.db ?? null,
+  });
+
   return {
     catalog: ops.stores.catalog,
     slices: ops.stores.slices,
@@ -232,10 +240,7 @@ export async function createAppDeps(options: CreateAppDepsOptions = {}): Promise
     pageSource,
     sliceJobs,
     excelJobs,
-    auth: createAuthService({
-      users,
-      jwtSecret,
-    }),
+    auth,
     corsOrigins,
     ...(closers.length > 0
       ? {

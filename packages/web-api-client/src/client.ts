@@ -97,7 +97,10 @@ export function createWebApiClient(options: WebApiClientOptions) {
     }
     if (opts?.auth !== false) {
       const token = options.getToken?.();
-      if (token) headers.authorization = `Bearer ${token}`;
+      if (!token) {
+        throw new WebApiClientError('unauthorized', 401, { error: 'unauthorized' });
+      }
+      headers.authorization = `Bearer ${token}`;
     }
 
     const init: RequestInit = { method, headers };

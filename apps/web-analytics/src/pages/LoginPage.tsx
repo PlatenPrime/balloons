@@ -43,6 +43,8 @@ export function LoginPage() {
     } catch (err) {
       if (err instanceof WebApiClientError) {
         setError(err.message);
+      } else if (err instanceof Error) {
+        setError(err.message);
       } else {
         setError('Login failed');
       }

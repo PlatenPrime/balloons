@@ -88,17 +88,58 @@ function writeCollapsed(collapsed: boolean): void {
   }
 }
 
+export type AppShellUser = {
+  displayName: string;
+  avatarUrl: string | null;
+};
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const first = parts[0];
+  if (!first) return '?';
+  const second = parts[1];
+  if (!second) return first.slice(0, 2).toUpperCase();
+  return `${first[0] ?? ''}${second[0] ?? ''}`.toUpperCase();
+}
+
+function UserChip({ user }: { user: AppShellUser }) {
+  const [broken, setBroken] = useState(false);
+  const showImage = Boolean(user.avatarUrl) && !broken;
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      {showImage ? (
+        <img
+          src={user.avatarUrl ?? ''}
+          alt=""
+          className="size-7 rounded-full object-cover"
+          onError={() => setBroken(true)}
+        />
+      ) : (
+        <span
+          aria-hidden
+          className="flex size-7 shrink-0 items-center justify-center rounded-full bg-surface text-[10px] font-semibold text-foreground"
+        >
+          {initials(user.displayName)}
+        </span>
+      )}
+      <span className="max-w-[10rem] truncate text-sm text-foreground">{user.displayName}</span>
+    </span>
+  );
+}
+
 export function AppShell({
   productLabel,
   navItems,
   onLogout,
   footerItem,
+  user,
   children,
 }: {
   productLabel: string;
   navItems: AppShellNavItem[];
   onLogout: () => void;
   footerItem?: AppShellNavItem;
+  user?: AppShellUser;
   children?: ReactNode;
 }) {
   return (
@@ -108,6 +149,7 @@ export function AppShell({
         navItems={navItems}
         onLogout={onLogout}
         {...(footerItem ? { footerItem } : {})}
+        {...(user ? { user } : {})}
       >
         {children}
       </ShellFrame>
@@ -120,12 +162,14 @@ function ShellFrame({
   navItems,
   onLogout,
   footerItem,
+  user,
   children,
 }: {
   productLabel: string;
   navItems: AppShellNavItem[];
   onLogout: () => void;
   footerItem?: AppShellNavItem;
+  user?: AppShellUser;
   children?: ReactNode;
 }) {
   const [isNavOpen, setIsNavOpen] = useState(false);
@@ -186,6 +230,7 @@ function ShellFrame({
           </Button>
           <CrumbBar productLabel={brand ?? productLabel} navItems={navItems} />
           <div className="ml-auto flex items-center gap-2">
+            {user ? <UserChip user={user} /> : null}
             <ThemeToggle />
             <Button variant="secondary" onClick={onLogout}>
               Log out
@@ -209,6 +254,7 @@ function ShellFrame({
                     {footerItem ? (
                       <NavRow item={footerItem} onNavigate={() => setIsNavOpen(false)} />
                     ) : null}
+                    {user ? <UserChip user={user} /> : null}
                     <Button variant="secondary" onClick={onLogout}>
                       Log out
                     </Button>

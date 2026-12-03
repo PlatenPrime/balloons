@@ -15,11 +15,11 @@ export type AnalyticsStores = {
 };
 
 export type AppDeps = {
-  /** Ops / slices-URI stores (jobs, catalog seed, materialize). */
+  /** Ops / slices-URI stores (jobs, catalog mutations, materialize). */
   catalog: CatalogStore;
   slices: SliceStore;
   sales: ManufacturerDaySalesStore;
-  /** Reporting / excel — analytics URI (RO) or shared memory refs. */
+  /** Reporting / excel / GET catalog filters — analytics URI (RO) or shared memory refs. */
   analytics: AnalyticsStores;
   pageSource: PageSource;
   sliceJobs: SliceJobQueue;

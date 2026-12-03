@@ -64,11 +64,21 @@ describe('requireRole gating', () => {
       .post('/auth/login')
       .send({ username: 'viewer', password: 'viewer' });
     expect(login.status).toBe(200);
-    expect(login.body.user).toEqual({ username: 'viewer', role: 'viewer' });
+    expect(login.body.user).toEqual({
+      username: 'viewer',
+      role: 'viewer',
+      displayName: 'viewer',
+      avatarUrl: null,
+    });
 
     const me = await request(app)
       .get('/auth/me')
       .set('authorization', `Bearer ${login.body.token}`);
-    expect(me.body).toEqual({ username: 'viewer', role: 'viewer' });
+    expect(me.body).toEqual({
+      username: 'viewer',
+      role: 'viewer',
+      displayName: 'viewer',
+      avatarUrl: null,
+    });
   });
 });

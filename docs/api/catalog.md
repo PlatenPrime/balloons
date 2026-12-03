@@ -1,6 +1,11 @@
 # Catalog
 
-Read + sandbox write over `CatalogStore`. Every entity supports seed (`POST`) plus update/delete (`PUT`/`DELETE`). Stock-bands also expose discover / batch-correct.
+Dual persistence (see [CUTOVER](../CUTOVER.md)):
+
+- **GET** list/detail → `deps.analytics.catalog` (live RO when `ANALYTICS_MONGO_URI` is set; otherwise shared memory/ops)
+- **POST/PUT/DELETE** + stock-band discover/batch-correct → `deps.catalog` (ops sandbox RW)
+
+Every entity supports seed (`POST`) plus update/delete (`PUT`/`DELETE`). Stock-bands also expose discover / batch-correct.
 
 ## Routes
 

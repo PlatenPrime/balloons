@@ -22,7 +22,7 @@ npm run build -w @balloons/extension   # optional: Capture via MV3
 | web-slices | `5173` (`VITE_API_URL`, `VITE_ANALYTICS_APP_URL` default `http://localhost:5174`) |
 | extension  | load unpacked `apps/extension/dist` (see [extension.md](./extension.md))          |
 
-Demo login: `admin` / `admin` (JWT в `localStorage`, keys `balloons.web-slices.token` + `balloons.web-slices.role`).  
+Login: with API `ANALYTICS_MONGO_URI` (and no `AUTH_USERS`) — WH `users` + bcrypt. Else demo `admin` / `admin`. JWT в `localStorage` (`balloons.web-slices.token` + `balloons.web-slices.role`).  
 Roles: `viewer` (read-only; Corrections скрыты в sidebar), `editor` / `admin` (write CTAs).  
 Seeded demo konk: `air`. Default day на `/slices`: `2026-07-15T00:00:00.000Z`.
 

@@ -89,8 +89,8 @@ Engine unchanged: swap adapters in composition only. Also RO-read `prods` (requi
 
 - Prefer `sku_manufacturer_day_sales` for manufacturer pies and konk×prod sales without `skugrIds` (`listByKonkProdDateRange`).
 - Months scan for stock series, skugr-filtered sales, selection pies — keep range caps.
-- Analytics connect uses `readPreference: secondaryPreferred`; prefer an RO DB user in `ANALYTICS_MONGO_URI`.
-- Local `SLICES_MONGO_URI` runs `ensureIndexes` on boot; live analytics uses best-effort ensure (indexes must already exist from wh).
+- Analytics connect uses `readPreference: primaryPreferred` and a 10s server selection timeout; prefer an RO DB user in `ANALYTICS_MONGO_URI`.
+- Local `SLICES_MONGO_URI` runs `ensureIndexes` on boot. Live analytics does not create indexes (they already exist in WH; `createIndexes` would write and can block API boot).
 - GET catalog / reports set `Cache-Control: private, max-age=…` (catalog 60s, reports 30s).
 - Do not rematerialize against live from balloons without explicit cutover Go.
 

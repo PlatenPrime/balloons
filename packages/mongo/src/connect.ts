@@ -3,6 +3,7 @@ import { MongoClient, type Db, type ReadPreferenceLike } from 'mongodb';
 export type ConnectMongoOptions = {
   dbName?: string;
   readPreference?: ReadPreferenceLike;
+  serverSelectionTimeoutMS?: number;
 };
 
 export type MongoHandles = {
@@ -20,6 +21,9 @@ export async function connectMongo(
 
   const client = new MongoClient(uri, {
     ...(options.readPreference !== undefined ? { readPreference: options.readPreference } : {}),
+    ...(options.serverSelectionTimeoutMS !== undefined
+      ? { serverSelectionTimeoutMS: options.serverSelectionTimeoutMS }
+      : {}),
   });
   await client.connect();
   const db = client.db(options.dbName);
