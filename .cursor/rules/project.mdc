@@ -1,14 +1,15 @@
 ---
-description: balloons monorepo layout, isolation from warehouse, phase discipline
+description: balloons monorepo layout, isolation from warehouse, post-roadmap focus
 alwaysApply: true
 ---
 
 # Project
 
 - `balloons` is competitive intelligence (slices + reporting), not the warehouse.
-- Warehouse stays in `btw-wh-server`. Do not change wh “for balloons” until cutover is declared (Phase 12).
-- Persistence: Phases 0–5 = in-memory / fixtures only. From Phase 7: **analytics = read-only live Mongo**; **slices ops = local Mongo** sandbox. **No writes** to live months / day-meta / manufacturer rollup / live catalog until Phase 12 writer cutover — see `docs/CUTOVER.md`.
+- Warehouse stays in `btw-wh-server`. Do not change wh “for balloons” until an explicit cutover Go.
+- **Focus now:** analytics (API + `web-analytics`) on **read-only live Mongo**. Prod slices stay on WH. Balloons slice ops / `web-slices` are **local sandbox only** — not production cutover.
+- Persistence: **analytics = read-only live Mongo**; **slices ops = local Mongo** sandbox. **No writes** to live months / day-meta / manufacturer rollup / live catalog until an explicit cutover Go — see `docs/CUTOVER.md`.
 - Monorepo: `apps/*` (api, web-slices, web-analytics, extension), `packages/*` (domain, memory, mongo, ui, browser, …), `fixtures/pages/<konk>/`.
-- One API process; two fronts (`web-slices`, `web-analytics`); shared UI via `packages/ui` from Phase 6.
-- Follow `docs/ROADMAP.md` phase order; do not skip phases. Update checkboxes when a phase DoD is met.
+- One API process; two fronts (`web-slices`, `web-analytics`); shared UI via `packages/ui`.
+- `docs/ROADMAP.md` is a **closed archive** (Phases 0–11 done; Phase 12 deferred). Do not follow phase order or open Phase 12. Work ad-hoc or via future roadmaps.
 - Comparison is **peer konk only** (konk↔konk / selected competitor SKUs). Never use sharik, btrade, warehouse, or `btradeAnalog` as a baseline. Do not add sharik/`product_rests` or yumi pipelines.

@@ -1,8 +1,8 @@
 # Frontend
 
 Два Vite+React приложения и Chrome extension поверх одного `apps/api`.  
-Фазы UI после MVP: **Phase 6** design system → **8** analytics UX → **9** ops UX — см. [ROADMAP](../ROADMAP.md).  
-Persistence: analytics → live Mongo RO (Phase 7); slices → local Mongo; writer cutover — Phase 12 ([CUTOVER](../CUTOVER.md)).
+Фазовый UI-план (6 → 8 → 9 → 9.5) **закрыт** — [ROADMAP](../ROADMAP.md) archive. Дальше фокус на **analytics**; ops/`web-slices` — sandbox.  
+Persistence: analytics → live Mongo RO; slices → local Mongo; writer cutover **deferred** ([CUTOVER](../CUTOVER.md)).
 
 | App       | Путь                 | Роль                                             | Phase               |
 | --------- | -------------------- | ------------------------------------------------ | ------------------- |

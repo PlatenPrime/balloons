@@ -6,5 +6,5 @@ alwaysApply: true
 # Docs
 
 - New or changed module/API/frontend surface → update `docs/modules/`, `docs/api/`, or `docs/frontend/` in the same change.
-- Keep `docs/ROADMAP.md` checkboxes in sync with completed work.
+- Do not reopen or drive work from the closed `docs/ROADMAP.md` phase checklist. Update `docs/CUTOVER.md` when persistence / write-ban / dual-DB rules change.
 - Prefer short, concrete docs over aspirational prose. Link to ports and fixture contracts when relevant.

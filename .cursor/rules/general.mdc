@@ -8,6 +8,6 @@ alwaysApply: true
 - TypeScript strict; prefer small pure modules and explicit ports over hidden coupling.
 - Root CI bar: `format:check` + `lint` + `build` + `typecheck` + `test:run` (`typecheck` after `build` so workspace `@balloons/*` resolve via `dist`). Editor `tsconfig.json` includes tests (`noEmit`); emit via `tsconfig.build.json`. Agent must run Prettier write on touched files — see `format.mdc`.
 - New/changed behavior requires tests in the same change — see `tests.mdc`.
-- Mongo / scrape / deploy only when the roadmap phase allows it: Phase 7+ may use **RO live** analytics Mongo and **local RW** slices Mongo; never write live CI collections before Phase 12. No prod deploy wiring before the roadmap allows it.
+- Mongo: **RO live** analytics Mongo and **local RW** slices Mongo are allowed; never write live CI collections until an explicit cutover Go. No prod deploy wiring without an explicit decision.
 - Match existing file layout and naming; avoid drive-by refactors unrelated to the task.
 - Comments only for non-obvious intent; no narrating what the code already says.

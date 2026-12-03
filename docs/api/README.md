@@ -3,7 +3,7 @@
 Приложение: `apps/api` (один Express-процесс: срезы + отчёты + jobs).  
 Phase **5.0** — HTTP surface на memory/engine/reporting. Typed client: `@balloons/web-api-client`.
 
-Фронты: [../frontend/README.md](../frontend/README.md). Cutover только после DoD Phase 5 — [../ROADMAP.md](../ROADMAP.md).
+Фронты: [../frontend/README.md](../frontend/README.md). Steady state + write-ban: [../CUTOVER.md](../CUTOVER.md). Фазовый roadmap — [архив](../ROADMAP.md).
 
 ## Уже есть
 
@@ -30,7 +30,7 @@ Phase **5.0** — HTTP surface на memory/engine/reporting. Typed client: `@bal
 - **Persist:** default `@balloons/memory` + fixture `PageSource`. Dual Mongo via env:
   - `ANALYTICS_MONGO_URI` → RO stores for **reports / excel** (`deps.analytics`)
   - `SLICES_MONGO_URI` → RW stores for **catalog / slices / jobs / materialize**
-  - Live writes banned on analytics adapters until Phase 12 — [CUTOVER](../CUTOVER.md), [mongo.md](../modules/mongo.md)
+  - Live writes banned on analytics adapters until an explicit cutover Go — [CUTOVER](../CUTOVER.md), [mongo.md](../modules/mongo.md)
 - **Client:** `packages/web-api-client` — Zod DTO + `createWebApiClient`.
 
 ## Dev

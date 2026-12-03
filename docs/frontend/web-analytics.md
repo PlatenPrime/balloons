@@ -1,12 +1,12 @@
 # web-analytics (reports)
 
 Приложение: `apps/web-analytics`.  
-Phase: **8** (product UX на live RO / memory API).  
+База: product UX Phase **8** на live RO / memory API; дальше развивается **вне** закрытого фазового roadmap.  
 Общий клиент: `packages/web-api-client`. UI: [`@balloons/ui`](./design-system.md). API: [../api/README.md](../api/README.md).
 
 ## Цель
 
-Отчёты и Excel на сырье срезов. Product UX (не debug): date toolbar, metrics, statistics drill, comparison tabs + session restore, multi-SKU select, kind-specific excel forms. Peer-konk only — без btrade/grabo/sharik baseline.
+Отчёты и Excel на сырье срезов (live RO через `ANALYTICS_MONGO_URI`). Product UX (не debug): date toolbar, metrics, statistics drill, comparison tabs + session restore, multi-SKU select, kind-specific excel forms. Peer-konk only — без btrade/grabo/sharik baseline.
 
 ## Локальный запуск
 

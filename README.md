@@ -4,9 +4,9 @@ Competitive intelligence product: competitor stock/price **slices**, reports, an
 
 This is **not** the warehouse. Inventory and warehouse APIs stay in `btw-wh-server`.
 
-Phases 0–5: sandbox on in-memory stores (no prod deploy). From Phase 7: analytics may **read** live Mongo; slices ops use **local** Mongo; live writes only at Phase 12 cutover — see [docs/CUTOVER.md](docs/CUTOVER.md).
+**Current focus:** analytics (API + `web-analytics`) on **live read-only** Mongo. Prod slices stay on `btw-wh-server`. Balloons slice ops use **local** Mongo sandbox only. Writer cutover is **deferred** (no live writes from balloons until an explicit Go) — see [docs/CUTOVER.md](docs/CUTOVER.md).
 
-See [docs/ROADMAP.md](docs/ROADMAP.md) for phases and architecture.
+Phases 0–11 are done; the phase [docs/ROADMAP.md](docs/ROADMAP.md) is a **closed archive**. Further work is ad-hoc or via future roadmaps.
 
 ## Requirements
 

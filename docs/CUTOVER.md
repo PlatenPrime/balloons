@@ -1,16 +1,16 @@
 # CUTOVER — dual persistence & writer switch
 
-Статус и фазы: [`ROADMAP.md`](./ROADMAP.md) (Phase 7 dual persistence, Phase 12 writer cutover).  
-Источники коллекций: `btw-wh-server` (`sku_slice_months`, `sku_manufacturer_day_sales`, …).
+**Steady state: active.** Phases 0–11 закрыты; фазовый [`ROADMAP.md`](./ROADMAP.md) — **архив**.  
+**Phase 12 writer cutover — deferred:** не планируется, пока нет **явного нового Go**. До тех пор **wh остаётся единственным writer** months/rollup; balloons analytics читает live **read-only**.
 
-Пока этот документ не помечен «writer Go выполнен», **wh остаётся единственным writer** months/rollup.
+Источники коллекций: `btw-wh-server` (`sku_slice_months`, `sku_manufacturer_day_sales`, …).
 
 ---
 
 ## 1. Цели
 
-1. **Сейчас (Phase 7+):** analytics balloons читает **живую** Mongo **read-only**; ops-срезы живут в **локальной** Mongo; memory — default для unit/CI.
-2. **Потом (Phase 12):** один writer months + materialize в balloons; wh slice cron/compensation writers выключены по runbook.
+1. **Сейчас (steady state):** analytics balloons читает **живую** Mongo **read-only**; ops-срезы в balloons живут только в **локальной** Mongo (sandbox, не прод); memory — default для unit/CI. Прод-срезы и materialize — в `btw-wh-server`.
+2. **Отложено (Phase 12, только по явному Go):** один writer months + materialize в balloons; wh slice cron/compensation writers выключены по runbook. Не выполнять без отдельного решения.
 
 ---
 
@@ -24,7 +24,7 @@
 | Test analytics         | MongoMemoryServer / `TEST_ANALYTICS_MONGO_URI` | Seeded fixtures, no live network in CI      |
 
 Composition (`apps/api`): reporting ports → analytics URI; slice-engine ports → slices URI.  
-Никогда не направлять `replaceDay` / `upsertPoint` / materialize на analytics (live) client до Phase 12.
+Никогда не направлять `replaceDay` / `upsertPoint` / materialize на analytics (live) client, пока нет явного cutover Go.
 
 ```text
 btw-wh-server ──writes──► Live Atlas
@@ -32,7 +32,7 @@ btw-wh-server ──writes──► Live Atlas
                               │ RO only
                          balloons analytics
 
-balloons slice-engine ──RW──► Local Mongo
+balloons slice-engine ──RW──► Local Mongo (sandbox only)
 ```
 
 ---
@@ -48,29 +48,29 @@ Peer-konk only. **Не** использовать `btrade_*` / sharik как bas
 | `skugrs`                     | Groups, drill, filters                            |
 | `sku_slice_months`           | Stock/price history; Node compute when needed     |
 | `sku_manufacturer_day_sales` | Sales series / pies **without** skugrIds (prefer) |
-| `sku_stock_bands`            | Band config (read); ops edits stay local until 12 |
+| `sku_stock_bands`            | Band config (read); ops edits stay local          |
 | `sku_slice_day_metas`        | Day run health (read)                             |
 
 **Ignore for comparison baseline:** `btrade_slice_months`, `btrade_manufacturer_day_sales`, warehouse collections.
 
 ---
 
-## 4. Write ban (until Phase 12)
+## 4. Write ban (current steady state)
 
-Balloons **must not** write to live:
+Balloons **must not** write to live (пока нет явного cutover Go):
 
 - `sku_slice_months`
 - `sku_slice_day_metas`
 - `sku_manufacturer_day_sales`
 - live `konks` / `skus` / `skugrs` / `sku_stock_bands` (catalog mutations)
 
-WH today owns writers via: nightly sku-slices cron, compensation cron, Air client PUT/PATCH, pack-flip / band-spike / post-corrections, materialize after stock mutation.
+WH owns writers via: nightly sku-slices cron, compensation cron, Air client PUT/PATCH, pack-flip / band-spike / post-corrections, materialize after stock mutation.
 
-Local sandbox may write freely to its own DB; that data is **not** prod truth until cutover migrate/switch.
+Local sandbox may write freely to its own DB; that data is **not** prod truth until a future cutover migrate/switch (if ever Go’d).
 
 ---
 
-## 5. Adapter map (Phase 7)
+## 5. Adapter map
 
 | Port                        | Analytics (live RO)      | Slices (local RW)        | Memory (tests) |
 | --------------------------- | ------------------------ | ------------------------ | -------------- |
@@ -92,7 +92,7 @@ Engine unchanged: swap adapters in composition only. Also RO-read `prods` (requi
 - Analytics connect uses `readPreference: secondaryPreferred`; prefer an RO DB user in `ANALYTICS_MONGO_URI`.
 - Local `SLICES_MONGO_URI` runs `ensureIndexes` on boot; live analytics uses best-effort ensure (indexes must already exist from wh).
 - GET catalog / reports set `Cache-Control: private, max-age=…` (catalog 60s, reports 30s).
-- Do not rematerialize against live from balloons before Phase 12.
+- Do not rematerialize against live from balloons without explicit cutover Go.
 
 ### p95 budgets (Phase 10)
 
@@ -108,13 +108,13 @@ Measure with `node scripts/bench-report-p95.mjs` (memory seed always; set `ANALY
 | `GET /reports/konk-prod-groups`        | ≤ 1000 ms  |
 | `GET /catalog/konks`, `/catalog/skus`  | ≤ 150 ms   |
 
-Materialize / `replaceDay` only on ops (local slices URI or memory) until Phase 12.
+Materialize / `replaceDay` only on ops (local slices URI or memory) until an explicit cutover Go.
 
 ---
 
-## 7. Phase 12 — writer cutover runbook (checklist)
+## 7. Phase 12 — writer cutover runbook (deferred)
 
-Выполнять **только** после DoD Phase 5–11 и явного Go.
+**Не выполнять** без отдельного явного Go. Checklist ниже — справочник на будущее.
 
 - [ ] Freeze window согласован (ops + wh owners)
 - [ ] Backup / snapshot live CI collections
@@ -133,4 +133,5 @@ Materialize / `replaceDay` only on ops (local slices URI or memory) until Phase 
 
 - Prod deploy topology (hosting) — separate ops decision.
 - Warehouse / grabo / btrade pipelines — never in balloons.
-- Changing wh schema «под balloons» before Phase 12 Go — forbidden (`wh-isolation`).
+- Changing wh schema «под balloons» before an explicit cutover Go — forbidden (`wh-isolation`).
+- Active phase sequencing — closed; see ROADMAP STATUS.
