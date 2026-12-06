@@ -95,7 +95,7 @@ describe('catalog dual persistence', () => {
     expect(names).toEqual(['air', 'balun', 'sharte']);
 
     const opsBefore = await deps.catalog.listKonks();
-    expect(opsBefore.map((k) => k.name)).toEqual(['air']);
+    expect(opsBefore.items.map((k) => k.name)).toEqual(['air']);
 
     const seeded = await request(app)
       .post('/catalog/konks')
@@ -105,10 +105,10 @@ describe('catalog dual persistence', () => {
     expect(seeded.body.name).toBe('perfect');
 
     const opsAfter = await deps.catalog.listKonks();
-    expect(opsAfter.map((k) => k.name).sort()).toEqual(['air', 'perfect']);
+    expect(opsAfter.items.map((k) => k.name).sort()).toEqual(['air', 'perfect']);
 
     const analyticsAfter = await deps.analytics.catalog.listKonks();
-    expect(analyticsAfter.map((k) => k.name).sort()).toEqual(['air', 'balun', 'sharte']);
+    expect(analyticsAfter.items.map((k) => k.name).sort()).toEqual(['air', 'balun', 'sharte']);
 
     const listedAfter = await request(app).get('/catalog/konks').set(auth);
     expect(listedAfter.status).toBe(200);

@@ -14,10 +14,12 @@ export function SalesPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const applied = useMemo(() => parseReportRangeSearch(searchParams), [searchParams]);
   const [draft, setDraft] = useSyncedDraft(applied);
+  const canQuery = applied.konk.length > 0 && applied.prod.length > 0;
 
   const query = useQuery({
     queryKey: ['reports', 'sales-series', applied],
     queryFn: () => api.reportSalesSeries(buildSeriesQuery(applied)),
+    enabled: canQuery,
     ...reportsQueryOptions,
   });
 
@@ -61,11 +63,12 @@ export function SalesPage() {
       ) : null}
 
       <QueryState
-        isLoading={query.isLoading}
+        isLoading={canQuery && query.isLoading}
         error={query.error}
-        isEmpty={!days.length}
+        isEmpty={!canQuery || !days.length}
+        emptyMessage={canQuery ? 'No sales in range' : 'Select konk and prod, then Apply'}
         variant="chart"
-        onRetry={() => void query.refetch()}
+        {...(canQuery ? { onRetry: () => void query.refetch() } : {})}
       >
         <SeriesChart
           data={days}

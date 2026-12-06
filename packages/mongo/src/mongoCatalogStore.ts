@@ -1,4 +1,19 @@
-import type { CatalogStore, Konk, Prod, Sku, Skugr, StockBand } from '@balloons/domain';
+import {
+  buildCatalogPagination,
+  escapeRegex,
+  normalizeCatalogLimit,
+  normalizeCatalogPage,
+  type CatalogStore,
+  type Konk,
+  type ListKonksQuery,
+  type ListProdsQuery,
+  type ListSkusQuery,
+  type ListSkugrsQuery,
+  type Prod,
+  type Sku,
+  type Skugr,
+  type StockBand,
+} from '@balloons/domain';
 import type { Db, Filter } from 'mongodb';
 import { COLLECTIONS } from './collections.js';
 import {
@@ -15,6 +30,12 @@ import {
 } from './mappers.js';
 import { toStoredObjectId } from './objectId.js';
 
+function titleSearchFilter(search: string | undefined): Filter<{ title: string }> | undefined {
+  const trimmed = search?.trim();
+  if (!trimmed) return undefined;
+  return { title: { $regex: escapeRegex(trimmed), $options: 'i' } };
+}
+
 export function createMongoCatalogStore(db: Db): CatalogStore {
   const konks = db.collection<KonkDoc>(COLLECTIONS.konks);
   const prods = db.collection<ProdDoc>(COLLECTIONS.prods);
@@ -23,28 +44,66 @@ export function createMongoCatalogStore(db: Db): CatalogStore {
   const bands = db.collection<StockBandDoc>(COLLECTIONS.skuStockBands);
 
   return {
-    async listKonks() {
-      const docs = await konks.find({}).toArray();
-      return docs.map(mapKonk);
+    async listKonks(query: ListKonksQuery = {}) {
+      const page = normalizeCatalogPage(query.page);
+      const limit = normalizeCatalogLimit(query.limit);
+      const q: Filter<KonkDoc> = titleSearchFilter(query.search) ?? {};
+      const [docs, total] = await Promise.all([
+        konks
+          .find(q)
+          .sort({ title: 1 })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .toArray(),
+        konks.countDocuments(q),
+      ]);
+      return { items: docs.map(mapKonk), pagination: buildCatalogPagination(page, limit, total) };
     },
     async getKonkByName(name) {
       const doc = await konks.findOne({ name });
       return doc ? mapKonk(doc) : null;
     },
-    async listProds() {
-      const docs = await prods.find({}).toArray();
-      return docs.map(mapProd);
+    async listProds(query: ListProdsQuery = {}) {
+      const page = normalizeCatalogPage(query.page);
+      const limit = normalizeCatalogLimit(query.limit);
+      const q: Filter<ProdDoc> = titleSearchFilter(query.search) ?? {};
+      const [docs, total] = await Promise.all([
+        prods
+          .find(q)
+          .sort({ title: 1 })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .toArray(),
+        prods.countDocuments(q),
+      ]);
+      return { items: docs.map(mapProd), pagination: buildCatalogPagination(page, limit, total) };
     },
     async getProdByName(name) {
       const doc = await prods.findOne({ name });
       return doc ? mapProd(doc) : null;
     },
-    async listSkus(filter) {
+    async listSkus(query: ListSkusQuery = {}) {
+      const page = normalizeCatalogPage(query.page);
+      const limit = normalizeCatalogLimit(query.limit);
       const q: Filter<SkuDoc> = {};
-      if (filter?.konkName !== undefined) q.konkName = filter.konkName;
-      if (filter?.isInvalid !== undefined) q.isInvalid = filter.isInvalid;
-      const docs = await skus.find(q).toArray();
-      return docs.map(mapSku);
+      if (query.konkName !== undefined) q.konkName = query.konkName;
+      if (query.prodName !== undefined) q.prodName = query.prodName;
+      if (query.isInvalid !== undefined) q.isInvalid = query.isInvalid;
+      const trimmed = query.search?.trim();
+      if (trimmed) {
+        const rx = { $regex: escapeRegex(trimmed), $options: 'i' };
+        q.$or = [{ title: rx }, { productId: rx }, { artikul: rx }];
+      }
+      const [docs, total] = await Promise.all([
+        skus
+          .find(q)
+          .sort({ title: 1 })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .toArray(),
+        skus.countDocuments(q),
+      ]);
+      return { items: docs.map(mapSku), pagination: buildCatalogPagination(page, limit, total) };
     },
     async getSkuById(id) {
       const doc = await skus.findOne({ _id: toStoredObjectId(id) });
@@ -54,12 +113,25 @@ export function createMongoCatalogStore(db: Db): CatalogStore {
       const doc = await skus.findOne({ productId });
       return doc ? mapSku(doc) : null;
     },
-    async listSkugrs(filter) {
+    async listSkugrs(query: ListSkugrsQuery = {}) {
+      const page = normalizeCatalogPage(query.page);
+      const limit = normalizeCatalogLimit(query.limit);
       const q: Filter<SkugrDoc> = {};
-      if (filter?.konkName !== undefined) q.konkName = filter.konkName;
-      if (filter?.isSliced !== undefined) q.isSliced = filter.isSliced;
-      const docs = await skugrs.find(q).toArray();
-      return docs.map(mapSkugr);
+      if (query.konkName !== undefined) q.konkName = query.konkName;
+      if (query.prodName !== undefined) q.prodName = query.prodName;
+      if (query.isSliced !== undefined) q.isSliced = query.isSliced;
+      const titleFilter = titleSearchFilter(query.search);
+      if (titleFilter) Object.assign(q, titleFilter);
+      const [docs, total] = await Promise.all([
+        skugrs
+          .find(q)
+          .sort({ title: 1 })
+          .skip((page - 1) * limit)
+          .limit(limit)
+          .toArray(),
+        skugrs.countDocuments(q),
+      ]);
+      return { items: docs.map(mapSkugr), pagination: buildCatalogPagination(page, limit, total) };
     },
     async getSkugrById(id) {
       const doc = await skugrs.findOne({ _id: toStoredObjectId(id) });

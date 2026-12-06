@@ -1,6 +1,6 @@
 import { excelSkuKindSchema } from '@balloons/web-api-client';
 import { z } from 'zod';
-import { DEFAULT_DATE_FROM, DEFAULT_DATE_TO, DEFAULT_KONK, DEFAULT_PROD } from './urlSearch.js';
+import { defaultDateFrom, defaultDateTo, DEFAULT_KONK, DEFAULT_PROD } from './urlSearch.js';
 
 export type ExcelKind = z.infer<typeof excelSkuKindSchema>;
 
@@ -52,14 +52,14 @@ export type ExcelFormState = {
 
 export function defaultFormState(): ExcelFormState {
   return {
-    since: DEFAULT_DATE_FROM,
+    since: defaultDateFrom(),
     konk: DEFAULT_KONK,
     skuId: '',
     skugrId: '',
     skugrIds: [],
     prod: DEFAULT_PROD,
-    dateFrom: DEFAULT_DATE_FROM,
-    dateTo: DEFAULT_DATE_TO,
+    dateFrom: defaultDateFrom(),
+    dateTo: defaultDateTo(),
     sortBy: 'sales',
     selectAll: true,
     skuIds: [],
@@ -135,15 +135,54 @@ export function buildParamsForKind(kind: ExcelKind, form: ExcelFormState): Recor
   }
 }
 
-/** Fill empty skuId for one-sku kinds from catalog default. */
-export function withDefaultSkuId(
-  kind: ExcelKind,
-  params: Record<string, unknown>,
-  defaultSkuId: string | undefined,
-): Record<string, unknown> {
-  if (kind !== 'sku-one-sales' && kind !== 'sku-one-stock') return params;
-  if (params.skuId || !defaultSkuId) return params;
-  return { ...params, skuId: defaultSkuId };
+/** Whether required catalog fields are set for Create (dates alone are not enough). */
+export function excelFormReady(kind: ExcelKind, form: ExcelFormState): boolean {
+  const group = excelKindGroup(kind);
+  switch (group) {
+    case 'catalog':
+      return true;
+    case 'one-sku':
+      return Boolean(form.skuId);
+    case 'skugr':
+      return Boolean(form.skugrId);
+    case 'konk':
+      return Boolean(form.konk);
+    case 'selection':
+      return form.selectAll || form.skuIds.length > 0;
+    default: {
+      const _exhaustive: never = group;
+      return _exhaustive;
+    }
+  }
+}
+
+/** Short operator hint when Create is blocked; null when ready. */
+export function excelFormReadyHint(kind: ExcelKind, form: ExcelFormState): string | null {
+  if (excelFormReady(kind, form)) return null;
+  const group = excelKindGroup(kind);
+  switch (group) {
+    case 'one-sku':
+      return 'Select a SKU before creating.';
+    case 'skugr':
+      return 'Select a product group before creating.';
+    case 'konk':
+      return 'Select a competitor before creating.';
+    case 'selection':
+      return 'Select SKUs or enable “All matching filters”.';
+    case 'catalog':
+      return null;
+    default: {
+      const _exhaustive: never = group;
+      return _exhaustive;
+    }
+  }
+}
+
+/** Soft warning: selection selectAll with no narrowing filters. */
+export function excelSelectionBreadthHint(kind: ExcelKind, form: ExcelFormState): string | null {
+  if (excelKindGroup(kind) !== 'selection' || !form.selectAll) return null;
+  if (form.konkName || form.prodName || form.search) return null;
+  return 'No konk / prod / search — job will cover all SKUs in the date range.';
 }
 
 export function excelDownloadFilename(job: {

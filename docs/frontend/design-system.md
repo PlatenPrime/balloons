@@ -40,24 +40,24 @@ Panels are solid: `.bb-panel`. `.bb-glass` and `.bb-glass-solid` are aliases of 
 
 ## Public API
 
-| Export                                             | Role                                                                                   |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `Button`                                           | HeroUI button. `variant`: `primary` / `secondary` / `danger`. `onClick` maps to press. |
-| `Field`, `TextInput`, `TextSelect`, `TextTextarea` | Label plus HeroUI input, select, textarea                                              |
-| `MultiSelect`, `joinMultiValue`, `splitMultiValue` | Multiple HeroUI select and the comma wire helpers                                      |
-| `DateRangeField`, `Segmented`                      | Calendar range (ISO dates) and preset buttons                                          |
-| `Badge`, `Banner`                                  | Chip status and form-error strip                                                       |
-| `Metric`, `MetricStrip`                            | Summary figures; optional `Metric` `accent`                                            |
-| `Tabs`, `TabPanel`                                 | HeroUI tabs with the kit's `items` / `value` / `onChange`                              |
-| `TableShell`, `Th`, `Td`                           | Sticky header, row hover, optional `numeric`                                           |
-| `VirtualizedTable`                                 | Windowed rows (`@tanstack/react-virtual`) for large lists                              |
-| `PageHeader`, `QueryState`, `FilterBar`            | Page title, empty/error block, toolbar                                                 |
-| `Dialog`, `ConfirmButton`, `FormDrawer`            | Modal, destructive confirm, create/edit drawer                                         |
-| `Skeleton`, `ChartSkeleton`, `TableSkeleton`       | HeroUI skeleton                                                                        |
-| `UiProvider`, `toast`                              | Toast portal and imperative toast                                                      |
-| `AppShell`                                         | Shared chrome                                                                          |
-| `SeriesChart`, `PieChartCard`                      | Recharts. `SeriesChart` `variant` is `line` or `area`                                  |
-| `ThemeToggle` and theme helpers                    | Light / dark                                                                           |
+| Export                                                              | Role                                                                                   |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `Button`                                                            | HeroUI button. `variant`: `primary` / `secondary` / `danger`. `onClick` maps to press. |
+| `Field`, `TextInput`, `PasswordInput`, `TextSelect`, `TextTextarea` | Label plus HeroUI input (password has eye toggle), select, textarea                    |
+| `MultiSelect`, `joinMultiValue`, `splitMultiValue`                  | Multiple HeroUI select and the comma wire helpers                                      |
+| `DateRangeField`, `Segmented`                                       | Calendar range (ISO dates) and preset buttons                                          |
+| `Badge`, `Banner`                                                   | Chip status and form-error strip                                                       |
+| `Metric`, `MetricStrip`                                             | Summary figures; optional `Metric` `accent`                                            |
+| `Tabs`, `TabPanel`                                                  | HeroUI tabs with the kit's `items` / `value` / `onChange`                              |
+| `TableShell`, `Th`, `Td`                                            | Sticky header, row hover, optional `numeric`                                           |
+| `VirtualizedTable`                                                  | Windowed rows (`@tanstack/react-virtual`) for large lists                              |
+| `PageHeader`, `QueryState`, `FilterBar`                             | Page title, empty/error block, toolbar                                                 |
+| `Dialog`, `ConfirmButton`, `FormDrawer`                             | Modal, destructive confirm, create/edit drawer                                         |
+| `Skeleton`, `ChartSkeleton`, `TableSkeleton`                        | HeroUI skeleton                                                                        |
+| `UiProvider`, `toast`                                               | Toast portal and imperative toast                                                      |
+| `AppShell`                                                          | Shared chrome                                                                          |
+| `SeriesChart`, `PieChartCard`                                       | Recharts. `SeriesChart` `variant` is `line` or `area`                                  |
+| `ThemeToggle` and theme helpers                                     | Light / dark                                                                           |
 
 `QueryState` empty and error states are a title, one sentence, and an optional Retry. Variants `text` | `skeleton` | `chart` | `table` still pick the loading placeholder.
 

@@ -5,7 +5,12 @@ import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { KonkNameSelect } from '../components/KonkNameSelect.js';
 import { formatApiError } from '../lib/apiError.js';
-import { parseCatalogListSearch, writeCatalogListSearch } from '../lib/urlSearch.js';
+import { listAllKonks } from '../lib/listAllCatalog.js';
+import {
+  parseCatalogListSearch,
+  patchCatalogListSearch,
+  writeCatalogListSearch,
+} from '../lib/urlSearch.js';
 import {
   PageHeader,
   QueryState,
@@ -35,8 +40,8 @@ export function StockBandsPage() {
   const [isCreateOpen, setCreateOpen] = useState(false);
 
   const konksQuery = useQuery({
-    queryKey: ['catalog', 'konks'],
-    queryFn: () => api.listKonks(),
+    queryKey: ['catalog', 'konks', 'all'],
+    queryFn: () => listAllKonks(api),
     staleTime: 5 * 60_000,
   });
 
@@ -84,10 +89,14 @@ export function StockBandsPage() {
             allowEmpty
             value={filters.konkName ?? ''}
             onChange={(e) => {
-              const next = writeCatalogListSearch(
-                e.target.value ? { konkName: e.target.value } : {},
+              setSearchParams(
+                writeCatalogListSearch(
+                  patchCatalogListSearch(filters, {
+                    page: 1,
+                    konkName: e.target.value ? e.target.value : null,
+                  }),
+                ),
               );
-              setSearchParams(next);
             }}
           />
         </Field>

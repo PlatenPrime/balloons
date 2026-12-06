@@ -1,5 +1,5 @@
 import { parseSkugrPage } from '@balloons/browser';
-import type { CatalogStore, Sku, Skugr } from '@balloons/domain';
+import { collectCatalogPages, type CatalogStore, type Sku, type Skugr } from '@balloons/domain';
 import { randomUUID } from 'node:crypto';
 
 export type SkugrFillPendingItem = {
@@ -58,7 +58,9 @@ export async function listSkugrFillPending(input: {
   konk: string;
   catalog: CatalogStore;
 }): Promise<ListSkugrFillPendingResult> {
-  const skugrs = await input.catalog.listSkugrs({ konkName: input.konk });
+  const skugrs = await collectCatalogPages((page, limit) =>
+    input.catalog.listSkugrs({ konkName: input.konk, page, limit }),
+  );
   const items: SkugrFillPendingItem[] = [];
   for (const skugr of skugrs) {
     if (!skugr.url.trim()) continue;

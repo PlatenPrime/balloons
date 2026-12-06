@@ -25,6 +25,23 @@ export type {
   Notifier,
 } from './ports.js';
 
+export {
+  CATALOG_PAGE_DEFAULT_LIMIT,
+  CATALOG_PAGE_MAX_LIMIT,
+  buildCatalogPagination,
+  collectCatalogPages,
+  escapeRegex,
+  normalizeCatalogLimit,
+  normalizeCatalogPage,
+  type CatalogListQuery,
+  type CatalogPage,
+  type CatalogPagination,
+  type ListKonksQuery,
+  type ListProdsQuery,
+  type ListSkusQuery,
+  type ListSkugrsQuery,
+} from './catalogPage.js';
+
 export { createNoOpNotifier, createRecordingNotifier } from './notifiers.js';
 
 export {

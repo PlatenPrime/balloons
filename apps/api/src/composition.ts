@@ -165,7 +165,7 @@ export async function createAppDeps(options: CreateAppDepsOptions = {}): Promise
   materializeDeps.sales = ops.stores.sales;
 
   if (seedWorld && !slicesMongoUri) {
-    const skus = await ops.stores.catalog.listSkus();
+    const { items: skus } = await ops.stores.catalog.listSkus({ limit: 1 });
     const sku = skus[0];
     if (sku) {
       const demoDays = [

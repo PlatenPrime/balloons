@@ -6,7 +6,6 @@ import {
   Field,
   Metric,
   MetricStrip,
-  MultiSelect,
   PageHeader,
   PieChartCard,
   QueryState,
@@ -19,6 +18,7 @@ import {
   splitMultiValue,
 } from '@balloons/ui';
 import { api } from '../api/client.js';
+import { KonkPicker, ProdPicker, SkuMultiPicker } from '../components/catalog/CatalogPickers.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
 import {
   mergeComparisonSession,
@@ -27,7 +27,7 @@ import {
   sessionFromSkus,
   writeComparisonSession,
 } from '../lib/comparisonSession.js';
-import { catalogQueryOptions, reportsQueryOptions } from '../lib/queryDefaults.js';
+import { reportsQueryOptions } from '../lib/queryDefaults.js';
 import {
   buildSelectionPieQuery,
   canQuerySelectionPie,
@@ -50,25 +50,6 @@ export function ComparisonSkusPage() {
   }, [searchParams]);
   const [draft, setDraft] = useSyncedDraft(applied);
 
-  const konksQuery = useQuery({
-    queryKey: ['catalog', 'konks'],
-    queryFn: () => api.listKonks(),
-    ...catalogQueryOptions,
-  });
-  const prodsQuery = useQuery({
-    queryKey: ['catalog', 'prods'],
-    queryFn: () => api.listProds(),
-    ...catalogQueryOptions,
-  });
-  const skusQuery = useQuery({
-    queryKey: ['catalog', 'skus', draft.konkName],
-    queryFn: () =>
-      api.listSkus({
-        ...(draft.konkName ? { konkName: draft.konkName } : {}),
-      }),
-    ...catalogQueryOptions,
-  });
-
   const canQuery = canQuerySelectionPie(applied);
 
   const query = useQuery({
@@ -81,17 +62,6 @@ export function ComparisonSkusPage() {
   const rows = mapSelectionPie(query.data?.data);
   const pieData = rows.map((r) => ({ name: r.pieName, value: r.pieValue }));
   const selectedSkuIds = splitMultiValue(draft.skuIds);
-
-  const skuOptions = (skusQuery.data?.items ?? [])
-    .filter((s) => {
-      if (draft.prodName && s.prodName && s.prodName !== draft.prodName) return false;
-      if (draft.search) {
-        const q = draft.search.toLowerCase();
-        return s.title.toLowerCase().includes(q) || s.id.toLowerCase().includes(q);
-      }
-      return true;
-    })
-    .map((s) => ({ value: s.id, label: `${s.title} (${s.id})` }));
 
   return (
     <div className="space-y-4">
@@ -129,59 +99,39 @@ export function ComparisonSkusPage() {
           </TextSelect>
         </Field>
         {!draft.selectAll ? (
-          <Field label="SKUs">
-            <MultiSelect
-              options={skuOptions}
-              value={selectedSkuIds}
-              onChange={(next) => {
-                const joined = joinMultiValue(next);
-                const updated = { ...draft };
-                if (joined) updated.skuIds = joined;
-                else delete updated.skuIds;
-                setDraft(updated);
-              }}
-              emptyLabel="No SKUs for current filters"
-            />
-          </Field>
+          <SkuMultiPicker
+            values={selectedSkuIds}
+            {...(draft.konkName ? { konkName: draft.konkName } : {})}
+            {...(draft.prodName ? { prodName: draft.prodName } : {})}
+            onChange={(next) => {
+              const joined = joinMultiValue(next);
+              const updated = { ...draft };
+              if (joined) updated.skuIds = joined;
+              else delete updated.skuIds;
+              setDraft(updated);
+            }}
+          />
         ) : null}
-        <Field label="Konk filter">
-          <TextSelect
-            value={draft.konkName ?? ''}
-            onChange={(e) => {
-              const konkName = e.target.value;
-              const next = { ...draft };
-              if (konkName) next.konkName = konkName;
-              else delete next.konkName;
-              setDraft(next);
-            }}
-          >
-            <option value="">Any</option>
-            {(konksQuery.data?.items ?? []).map((k) => (
-              <option key={k.id} value={k.name}>
-                {k.name}
-              </option>
-            ))}
-          </TextSelect>
-        </Field>
-        <Field label="Prod filter">
-          <TextSelect
-            value={draft.prodName ?? ''}
-            onChange={(e) => {
-              const prodName = e.target.value;
-              const next = { ...draft };
-              if (prodName) next.prodName = prodName;
-              else delete next.prodName;
-              setDraft(next);
-            }}
-          >
-            <option value="">Any</option>
-            {(prodsQuery.data?.items ?? []).map((p) => (
-              <option key={p.id} value={p.name}>
-                {p.name}
-              </option>
-            ))}
-          </TextSelect>
-        </Field>
+        <KonkPicker
+          label="Konk filter"
+          value={draft.konkName ?? ''}
+          onChange={(konkName) => {
+            const next = { ...draft };
+            if (konkName) next.konkName = konkName;
+            else delete next.konkName;
+            setDraft(next);
+          }}
+        />
+        <ProdPicker
+          label="Prod filter"
+          value={draft.prodName ?? ''}
+          onChange={(prodName) => {
+            const next = { ...draft };
+            if (prodName) next.prodName = prodName;
+            else delete next.prodName;
+            setDraft(next);
+          }}
+        />
         <Field label="Search">
           <TextInput
             value={draft.search ?? ''}
@@ -208,34 +158,34 @@ export function ComparisonSkusPage() {
       ) : null}
 
       <QueryState
-        isLoading={query.isLoading}
+        isLoading={canQuery && query.isLoading}
         error={query.error}
-        isEmpty={rows.length === 0}
-        emptyMessage="No selection totals"
+        isEmpty={!canQuery || rows.length === 0}
+        emptyMessage={canQuery ? 'No sales for selection' : 'Configure selection, then Apply'}
         variant="chart"
-        onRetry={() => void query.refetch()}
+        {...(canQuery ? { onRetry: () => void query.refetch() } : {})}
       >
-        <PieChartCard data={pieData} />
-        <TableShell>
-          <thead className="border-b border-surface-border bg-foreground/5">
-            <tr>
-              <Th>SKU</Th>
-              <Th>salesPcs</Th>
-              <Th>sharePcs</Th>
-              <Th>salesUah</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.skuId} className="border-t border-surface-border/60">
-                <Td>{row.title}</Td>
-                <Td>{row.salesPcs}</Td>
-                <Td>{(row.sharePcs * 100).toFixed(1)}%</Td>
-                <Td>{row.salesUah}</Td>
+        <div className="grid items-start gap-4 xl:grid-cols-2">
+          <PieChartCard data={pieData} />
+          <TableShell>
+            <thead>
+              <tr>
+                <Th>Title</Th>
+                <Th>pcs</Th>
+                <Th>UAH</Th>
               </tr>
-            ))}
-          </tbody>
-        </TableShell>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.skuId}>
+                  <Td>{row.pieName}</Td>
+                  <Td>{row.salesPcs}</Td>
+                  <Td>{row.salesUah}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </TableShell>
+        </div>
       </QueryState>
     </div>
   );

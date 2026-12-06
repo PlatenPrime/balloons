@@ -1,9 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { formatApiError } from '../lib/apiError.js';
+import {
+  parseCatalogListSearch,
+  patchCatalogListSearch,
+  writeCatalogListSearch,
+} from '../lib/urlSearch.js';
 import {
   PageHeader,
   QueryState,
@@ -15,11 +20,14 @@ import {
   TableShell,
   Th,
   Td,
+  PaginationBar,
 } from '@balloons/ui';
 
 export function KonksPage() {
   const { canWrite } = useAuth();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = parseCatalogListSearch(searchParams);
   const [name, setName] = useState('');
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
@@ -27,8 +35,13 @@ export function KonksPage() {
   const [isCreateOpen, setCreateOpen] = useState(false);
 
   const konksQuery = useQuery({
-    queryKey: ['catalog', 'konks'],
-    queryFn: () => api.listKonks(),
+    queryKey: ['catalog', 'konks', filters],
+    queryFn: () =>
+      api.listKonks({
+        page: filters.page,
+        limit: filters.limit,
+        ...(filters.search ? { search: filters.search } : {}),
+      }),
   });
 
   const createMutation = useMutation({
@@ -46,6 +59,8 @@ export function KonksPage() {
     },
   });
 
+  const pagination = konksQuery.data?.pagination;
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -60,6 +75,24 @@ export function KonksPage() {
         }
       />
 
+      <div className="flex flex-wrap items-end gap-3 bb-panel rounded-xl p-3">
+        <Field label="Search">
+          <TextInput
+            value={filters.search ?? ''}
+            placeholder="Title…"
+            onChange={(e) =>
+              setSearchParams(
+                writeCatalogListSearch(
+                  patchCatalogListSearch(filters, {
+                    search: e.target.value ? e.target.value : null,
+                  }),
+                ),
+              )
+            }
+          />
+        </Field>
+      </div>
+
       <QueryState
         isLoading={konksQuery.isLoading}
         error={konksQuery.error}
@@ -72,7 +105,6 @@ export function KonksPage() {
           <TableShell>
             <thead className="border-b border-surface-border bg-foreground/5">
               <tr>
-                <Th>Name</Th>
                 <Th>Title</Th>
                 <Th>URL</Th>
               </tr>
@@ -80,12 +112,19 @@ export function KonksPage() {
             <tbody>
               {konksQuery.data.items.map((konk) => (
                 <tr key={konk.id} className="border-t border-surface-border/60">
-                  <Td className="font-mono">
-                    <Link className="text-foreground underline" to={`/konks/${konk.name}`}>
-                      {konk.name}
+                  <Td>
+                    <Link
+                      className="inline-flex min-w-0 items-center gap-2 underline"
+                      to={`/konks/${konk.name}`}
+                    >
+                      {konk.imageUrl ? (
+                        <span className="bb-entity-thumb h-6 w-6">
+                          <img src={konk.imageUrl} alt="" />
+                        </span>
+                      ) : null}
+                      <span className="truncate">{konk.title}</span>
                     </Link>
                   </Td>
-                  <Td>{konk.title}</Td>
                   <Td className="font-mono text-xs">{konk.url || '—'}</Td>
                 </tr>
               ))}
@@ -93,6 +132,20 @@ export function KonksPage() {
           </TableShell>
         ) : null}
       </QueryState>
+
+      {pagination ? (
+        <PaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          total={pagination.total}
+          hasNext={pagination.hasNext}
+          hasPrev={pagination.hasPrev}
+          disabled={konksQuery.isFetching}
+          onPageChange={(page) =>
+            setSearchParams(writeCatalogListSearch(patchCatalogListSearch(filters, { page })))
+          }
+        />
+      ) : null}
 
       <FormDrawer open={isCreateOpen} onOpenChange={setCreateOpen} title="Create konk">
         <div className="grid gap-3">

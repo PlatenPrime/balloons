@@ -17,7 +17,7 @@ describe('createAppDeps demo seed', () => {
     expect(deps.analytics.slices).toBe(deps.slices);
     expect(deps.analytics.sales).toBe(deps.sales);
 
-    const [sku] = await deps.catalog.listSkus();
+    const [sku] = (await deps.catalog.listSkus()).items;
     expect(sku).toBeDefined();
 
     const d0 = new Date('2026-07-14T00:00:00.000Z');
@@ -63,8 +63,8 @@ describe('createAppDeps demo seed', () => {
 
   it('does not seed catalog or demo points when seedWorld is false', async () => {
     const deps = await createAppDeps({ seedWorld: false, useInProcessExcelBuild: true });
-    expect(await deps.catalog.listSkus()).toEqual([]);
-    expect(await deps.catalog.listKonks()).toEqual([]);
+    expect((await deps.catalog.listSkus()).items).toEqual([]);
+    expect((await deps.catalog.listKonks()).items).toEqual([]);
   });
 
   it('shares memory refs when mongo URIs are unset', async () => {

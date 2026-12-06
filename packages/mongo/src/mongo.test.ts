@@ -29,14 +29,15 @@ describe('@balloons/mongo adapters', () => {
     it('reads catalog entities and maps skugr ObjectIds to skuIds', async () => {
       const catalog = createMongoCatalogStoreRo(mongo.db);
       const konks = await catalog.listKonks();
-      expect(konks).toHaveLength(1);
-      expect(konks[0]?.name).toBe('air');
+      expect(konks.items).toHaveLength(1);
+      expect(konks.pagination.total).toBe(1);
+      expect(konks.items[0]?.name).toBe('air');
 
       const sku = await catalog.getSkuByProductId('air-P1');
       expect(sku?.id).toBe(FIXTURE_IDS.sku.toHexString());
 
       const groups = await catalog.listSkugrs({ isSliced: true });
-      expect(groups[0]?.skuIds).toEqual([FIXTURE_IDS.sku.toHexString()]);
+      expect(groups.items[0]?.skuIds).toEqual([FIXTURE_IDS.sku.toHexString()]);
 
       const bands = await catalog.listStockBands({ konkName: 'air' });
       expect(bands[0]?.stockMin).toBe(100);

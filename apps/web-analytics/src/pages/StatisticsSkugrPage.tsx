@@ -3,7 +3,6 @@ import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Banner,
-  Field,
   FilterBar,
   Metric,
   MetricStrip,
@@ -12,13 +11,12 @@ import {
   SeriesChart,
   TableShell,
   Td,
-  TextInput,
-  TextSelect,
   Th,
 } from '@balloons/ui';
 import { api } from '../api/client.js';
+import { SkugrPicker } from '../components/catalog/CatalogPickers.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
-import { catalogQueryOptions, reportsQueryOptions } from '../lib/queryDefaults.js';
+import { reportsQueryOptions } from '../lib/queryDefaults.js';
 import { parseSkugrDrillSearch, writeSkugrDrillSearch } from '../lib/urlSearch.js';
 import { useSyncedDraft } from '../lib/useSyncedDraft.js';
 
@@ -32,12 +30,6 @@ export function StatisticsSkugrPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const applied = useMemo(() => parseSkugrDrillSearch(searchParams), [searchParams]);
   const [draft, setDraft] = useSyncedDraft(applied);
-
-  const skugrsQuery = useQuery({
-    queryKey: ['catalog', 'skugrs'],
-    queryFn: () => api.listSkugrs(),
-    ...catalogQueryOptions,
-  });
 
   const dailyQuery = useQuery({
     queryKey: ['reports', 'skugr-daily', applied],
@@ -83,27 +75,14 @@ export function StatisticsSkugrPage() {
       />
 
       <FilterBar>
-        <Field label="Skugr">
-          {skugrsQuery.data?.items.length ? (
-            <TextSelect
-              value={draft.skugrId}
-              onChange={(e) => setDraft({ ...draft, skugrId: e.target.value })}
-            >
-              <option value="">Select…</option>
-              {skugrsQuery.data.items.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.title}
-                </option>
-              ))}
-            </TextSelect>
-          ) : (
-            <TextInput
-              value={draft.skugrId}
-              onChange={(e) => setDraft({ ...draft, skugrId: e.target.value })}
-              placeholder="skugr id"
-            />
-          )}
-        </Field>
+        <SkugrPicker
+          label="Skugr"
+          value={draft.skugrId}
+          requireKonk={false}
+          clearOption={null}
+          placeholder="Select…"
+          onChange={(skugrId) => setDraft({ ...draft, skugrId })}
+        />
         <DateRangeFields
           dateFrom={draft.dateFrom}
           dateTo={draft.dateTo}

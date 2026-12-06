@@ -1,9 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.js';
 import { formatApiError } from '../lib/apiError.js';
+import {
+  parseCatalogListSearch,
+  patchCatalogListSearch,
+  writeCatalogListSearch,
+} from '../lib/urlSearch.js';
 import {
   PageHeader,
   QueryState,
@@ -15,11 +20,14 @@ import {
   TableShell,
   Th,
   Td,
+  PaginationBar,
 } from '@balloons/ui';
 
 export function ProdsPage() {
   const { canWrite } = useAuth();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = parseCatalogListSearch(searchParams);
   const [name, setName] = useState('');
   const [title, setTitle] = useState('');
   const [imageUrl, setImageUrl] = useState('');
@@ -27,8 +35,13 @@ export function ProdsPage() {
   const [isCreateOpen, setCreateOpen] = useState(false);
 
   const listQuery = useQuery({
-    queryKey: ['catalog', 'prods'],
-    queryFn: () => api.listProds(),
+    queryKey: ['catalog', 'prods', filters],
+    queryFn: () =>
+      api.listProds({
+        page: filters.page,
+        limit: filters.limit,
+        ...(filters.search ? { search: filters.search } : {}),
+      }),
   });
 
   const createMutation = useMutation({
@@ -44,6 +57,8 @@ export function ProdsPage() {
     onError: (err) => setError(formatApiError(err, 'Create failed')),
   });
 
+  const pagination = listQuery.data?.pagination;
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -58,6 +73,24 @@ export function ProdsPage() {
         }
       />
 
+      <div className="flex flex-wrap items-end gap-3 bb-panel rounded-xl p-3">
+        <Field label="Search">
+          <TextInput
+            value={filters.search ?? ''}
+            placeholder="Title…"
+            onChange={(e) =>
+              setSearchParams(
+                writeCatalogListSearch(
+                  patchCatalogListSearch(filters, {
+                    search: e.target.value ? e.target.value : null,
+                  }),
+                ),
+              )
+            }
+          />
+        </Field>
+      </div>
+
       <QueryState
         isLoading={listQuery.isLoading}
         error={listQuery.error}
@@ -70,25 +103,45 @@ export function ProdsPage() {
           <TableShell>
             <thead className="border-b border-surface-border bg-foreground/5">
               <tr>
-                <Th>Name</Th>
                 <Th>Title</Th>
               </tr>
             </thead>
             <tbody>
               {listQuery.data.items.map((prod) => (
                 <tr key={prod.id} className="border-t border-surface-border/60">
-                  <Td className="font-mono">
-                    <Link className="underline" to={`/prods/${prod.name}`}>
-                      {prod.name}
+                  <Td>
+                    <Link
+                      className="inline-flex min-w-0 items-center gap-2 underline"
+                      to={`/prods/${prod.name}`}
+                    >
+                      {prod.imageUrl ? (
+                        <span className="bb-entity-thumb h-6 w-6">
+                          <img src={prod.imageUrl} alt="" />
+                        </span>
+                      ) : null}
+                      <span className="truncate">{prod.title}</span>
                     </Link>
                   </Td>
-                  <Td>{prod.title}</Td>
                 </tr>
               ))}
             </tbody>
           </TableShell>
         ) : null}
       </QueryState>
+
+      {pagination ? (
+        <PaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          total={pagination.total}
+          hasNext={pagination.hasNext}
+          hasPrev={pagination.hasPrev}
+          disabled={listQuery.isFetching}
+          onPageChange={(page) =>
+            setSearchParams(writeCatalogListSearch(patchCatalogListSearch(filters, { page })))
+          }
+        />
+      ) : null}
 
       <FormDrawer open={isCreateOpen} onOpenChange={setCreateOpen} title="Create prod">
         <div className="grid gap-3">

@@ -4,10 +4,12 @@ import {
   defaultFormState,
   defaultParamsForKind,
   excelDownloadFilename,
+  excelFormReady,
+  excelFormReadyHint,
   excelKindGroup,
-  withDefaultSkuId,
+  excelSelectionBreadthHint,
 } from './excelParams.js';
-import { DEFAULT_DATE_FROM, DEFAULT_DATE_TO, DEFAULT_KONK, DEFAULT_PROD } from './urlSearch.js';
+import { defaultDateFrom, defaultDateTo, DEFAULT_KONK, DEFAULT_PROD } from './urlSearch.js';
 
 describe('excelKindGroup', () => {
   it('maps kinds to form groups', () => {
@@ -21,19 +23,20 @@ describe('excelKindGroup', () => {
 
 describe('defaultParamsForKind / buildParamsForKind', () => {
   it('returns catalog defaults', () => {
-    expect(defaultParamsForKind('sku-catalog-new-since')).toEqual({ since: DEFAULT_DATE_FROM });
-    expect(defaultParamsForKind('sku-catalog-invalid')).toEqual({ konk: DEFAULT_KONK });
+    expect(defaultParamsForKind('sku-catalog-new-since')).toEqual({ since: defaultDateFrom() });
+    expect(defaultParamsForKind('sku-catalog-invalid')).toEqual({ konk: 'all' });
   });
 
   it('returns date-bounded one-sku and selection defaults', () => {
     expect(defaultParamsForKind('sku-one-sales')).toEqual({
       skuId: '',
-      dateFrom: DEFAULT_DATE_FROM,
-      dateTo: DEFAULT_DATE_TO,
+      dateFrom: defaultDateFrom(),
+      dateTo: defaultDateTo(),
     });
-    expect(defaultParamsForKind('sku-selection-sales')).toMatchObject({
+    expect(defaultParamsForKind('sku-selection-sales')).toEqual({
+      dateFrom: defaultDateFrom(),
+      dateTo: defaultDateTo(),
       selectAll: true,
-      konkName: DEFAULT_KONK,
     });
   });
 
@@ -42,8 +45,8 @@ describe('defaultParamsForKind / buildParamsForKind', () => {
     expect(buildParamsForKind('sku-konk-sales', form)).toEqual({
       konk: DEFAULT_KONK,
       prod: DEFAULT_PROD,
-      dateFrom: DEFAULT_DATE_FROM,
-      dateTo: DEFAULT_DATE_TO,
+      dateFrom: defaultDateFrom(),
+      dateTo: defaultDateTo(),
       skugrIds: ['g1', 'g2'],
     });
   });
@@ -55,22 +58,45 @@ describe('defaultParamsForKind / buildParamsForKind', () => {
       skuIds: ['s1', 's2'],
     };
     expect(buildParamsForKind('sku-selection-stock', form)).toEqual({
-      dateFrom: DEFAULT_DATE_FROM,
-      dateTo: DEFAULT_DATE_TO,
+      dateFrom: defaultDateFrom(),
+      dateTo: defaultDateTo(),
       skuIds: ['s1', 's2'],
     });
   });
 });
 
-describe('withDefaultSkuId', () => {
-  it('fills empty skuId only for one-sku kinds', () => {
-    expect(withDefaultSkuId('sku-one-sales', { skuId: '' }, 'sku-1')).toEqual({
-      skuId: 'sku-1',
-    });
-    expect(withDefaultSkuId('sku-one-sales', { skuId: 'keep' }, 'sku-1')).toEqual({
-      skuId: 'keep',
-    });
-    expect(withDefaultSkuId('sku-konk-sales', { skuId: '' }, 'sku-1')).toEqual({ skuId: '' });
+describe('excelFormReady / hints', () => {
+  it('blocks one-sku / skugr / konk until required picks', () => {
+    const empty = defaultFormState();
+    expect(excelFormReady('sku-one-sales', empty)).toBe(false);
+    expect(excelFormReadyHint('sku-one-sales', empty)).toMatch(/SKU/);
+    expect(excelFormReady('sku-one-sales', { ...empty, skuId: 's1' })).toBe(true);
+
+    expect(excelFormReady('sku-skugr-sales', empty)).toBe(false);
+    expect(excelFormReady('sku-skugr-sales', { ...empty, skugrId: 'g1' })).toBe(true);
+
+    expect(excelFormReady('sku-konk-sales', empty)).toBe(false);
+    expect(excelFormReadyHint('sku-konk-sales', empty)).toMatch(/competitor/);
+    expect(excelFormReady('sku-konk-sales', { ...empty, konk: 'air' })).toBe(true);
+  });
+
+  it('allows catalog and selectAll selection; requires skuIds otherwise', () => {
+    const empty = defaultFormState();
+    expect(excelFormReady('sku-catalog-invalid', empty)).toBe(true);
+    expect(excelFormReady('sku-selection-sales', empty)).toBe(true);
+    expect(excelFormReady('sku-selection-sales', { ...empty, selectAll: false })).toBe(false);
+    expect(
+      excelFormReady('sku-selection-sales', { ...empty, selectAll: false, skuIds: ['s1'] }),
+    ).toBe(true);
+  });
+
+  it('warns when selectAll has no narrowing filters', () => {
+    const empty = defaultFormState();
+    expect(excelSelectionBreadthHint('sku-selection-sales', empty)).toMatch(/all SKUs/);
+    expect(
+      excelSelectionBreadthHint('sku-selection-sales', { ...empty, konkName: 'air' }),
+    ).toBeNull();
+    expect(excelSelectionBreadthHint('sku-one-sales', empty)).toBeNull();
   });
 });
 

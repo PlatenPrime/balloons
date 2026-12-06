@@ -1,9 +1,14 @@
-import { Field, MultiSelect, TextInput, TextSelect } from '@balloons/ui';
-import { useQuery } from '@tanstack/react-query';
-import { api } from '../api/client.js';
+import { Field, TextInput, TextSelect } from '@balloons/ui';
+import {
+  KonkPicker,
+  ProdPicker,
+  SkuMultiPicker,
+  SkuPicker,
+  SkugrMultiPicker,
+  SkugrPicker,
+} from './catalog/CatalogPickers.js';
 import { DateRangeFields } from './ReportFilters.js';
 import { excelKindGroup, type ExcelFormState, type ExcelKind } from '../lib/excelParams.js';
-import { catalogQueryOptions } from '../lib/queryDefaults.js';
 
 export function ExcelKindForm({
   kind,
@@ -15,29 +20,6 @@ export function ExcelKindForm({
   onChange: (next: ExcelFormState) => void;
 }) {
   const group = excelKindGroup(kind);
-
-  const konksQuery = useQuery({
-    queryKey: ['catalog', 'konks'],
-    queryFn: () => api.listKonks(),
-    ...catalogQueryOptions,
-  });
-  const prodsQuery = useQuery({
-    queryKey: ['catalog', 'prods'],
-    queryFn: () => api.listProds(),
-    ...catalogQueryOptions,
-  });
-  const skusQuery = useQuery({
-    queryKey: ['catalog', 'skus', value.konkName],
-    queryFn: () => api.listSkus(value.konkName ? { konkName: value.konkName } : undefined),
-    enabled: group === 'one-sku' || group === 'selection',
-    ...catalogQueryOptions,
-  });
-  const skugrsQuery = useQuery({
-    queryKey: ['catalog', 'skugrs', value.konk],
-    queryFn: () => api.listSkugrs(value.konk ? { konkName: value.konk } : undefined),
-    enabled: group === 'skugr' || group === 'konk',
-    ...catalogQueryOptions,
-  });
 
   if (group === 'catalog') {
     return (
@@ -51,19 +33,10 @@ export function ExcelKindForm({
             />
           </Field>
         ) : (
-          <Field label="Konk">
-            <TextSelect
-              value={value.konk}
-              onChange={(e) => onChange({ ...value, konk: e.target.value })}
-            >
-              <option value="all">all</option>
-              {(konksQuery.data?.items ?? []).map((k) => (
-                <option key={k.id} value={k.name}>
-                  {k.title} ({k.name})
-                </option>
-              ))}
-            </TextSelect>
-          </Field>
+          <KonkPicker
+            value={value.konk === 'all' ? '' : value.konk}
+            onChange={(konk) => onChange({ ...value, konk: konk || 'all' })}
+          />
         )}
       </div>
     );
@@ -72,19 +45,7 @@ export function ExcelKindForm({
   if (group === 'one-sku') {
     return (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Field label="SKU">
-          <TextSelect
-            value={value.skuId}
-            onChange={(e) => onChange({ ...value, skuId: e.target.value })}
-          >
-            <option value="">Select…</option>
-            {(skusQuery.data?.items ?? []).map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.title}
-              </option>
-            ))}
-          </TextSelect>
-        </Field>
+        <SkuPicker value={value.skuId} onChange={(skuId) => onChange({ ...value, skuId })} />
         <DateRangeFields
           dateFrom={value.dateFrom}
           dateTo={value.dateTo}
@@ -97,19 +58,14 @@ export function ExcelKindForm({
   if (group === 'skugr') {
     return (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Field label="Skugr">
-          <TextSelect
-            value={value.skugrId}
-            onChange={(e) => onChange({ ...value, skugrId: e.target.value })}
-          >
-            <option value="">Select…</option>
-            {(skugrsQuery.data?.items ?? []).map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.title}
-              </option>
-            ))}
-          </TextSelect>
-        </Field>
+        <SkugrPicker
+          label="Skugr"
+          value={value.skugrId}
+          requireKonk={false}
+          clearOption={null}
+          placeholder="Select…"
+          onChange={(skugrId) => onChange({ ...value, skugrId })}
+        />
         <DateRangeFields
           dateFrom={value.dateFrom}
           dateTo={value.dateTo}
@@ -138,50 +94,30 @@ export function ExcelKindForm({
   if (group === 'konk') {
     return (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Field label="Konk">
-          <TextSelect
-            value={value.konk}
-            onChange={(e) => onChange({ ...value, konk: e.target.value })}
-          >
-            {(konksQuery.data?.items ?? []).map((k) => (
-              <option key={k.id} value={k.name}>
-                {k.title} ({k.name})
-              </option>
-            ))}
-          </TextSelect>
-        </Field>
-        <Field label="Prod">
-          <TextSelect
-            value={value.prod}
-            onChange={(e) => onChange({ ...value, prod: e.target.value })}
-          >
-            {(prodsQuery.data?.items ?? []).map((p) => (
-              <option key={p.id} value={p.name}>
-                {p.title} ({p.name})
-              </option>
-            ))}
-          </TextSelect>
-        </Field>
+        <KonkPicker
+          value={value.konk}
+          onChange={(konk) => onChange({ ...value, konk, skugrIds: [] })}
+        />
+        <ProdPicker
+          value={value.prod}
+          onChange={(prod) => onChange({ ...value, prod, skugrIds: [] })}
+        />
         <DateRangeFields
           dateFrom={value.dateFrom}
           dateTo={value.dateTo}
           onChange={(patch) => onChange({ ...value, ...patch })}
         />
-        <Field label="Skugrs (optional)">
-          <MultiSelect
-            options={(skugrsQuery.data?.items ?? []).map((g) => ({
-              value: g.id,
-              label: g.title,
-            }))}
-            value={value.skugrIds}
-            onChange={(skugrIds) => onChange({ ...value, skugrIds })}
-          />
-        </Field>
+        <SkugrMultiPicker
+          label="Skugrs (optional)"
+          values={value.skugrIds}
+          konkName={value.konk}
+          {...(value.prod ? { prodName: value.prod } : {})}
+          onChange={(skugrIds) => onChange({ ...value, skugrIds })}
+        />
       </div>
     );
   }
 
-  // selection
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <DateRangeFields
@@ -200,32 +136,16 @@ export function ExcelKindForm({
       </Field>
       {value.selectAll ? (
         <>
-          <Field label="Konk filter">
-            <TextSelect
-              value={value.konkName}
-              onChange={(e) => onChange({ ...value, konkName: e.target.value })}
-            >
-              <option value="">Any</option>
-              {(konksQuery.data?.items ?? []).map((k) => (
-                <option key={k.id} value={k.name}>
-                  {k.name}
-                </option>
-              ))}
-            </TextSelect>
-          </Field>
-          <Field label="Prod filter">
-            <TextSelect
-              value={value.prodName}
-              onChange={(e) => onChange({ ...value, prodName: e.target.value })}
-            >
-              <option value="">Any</option>
-              {(prodsQuery.data?.items ?? []).map((p) => (
-                <option key={p.id} value={p.name}>
-                  {p.name}
-                </option>
-              ))}
-            </TextSelect>
-          </Field>
+          <KonkPicker
+            label="Konk filter"
+            value={value.konkName}
+            onChange={(konkName) => onChange({ ...value, konkName })}
+          />
+          <ProdPicker
+            label="Prod filter"
+            value={value.prodName}
+            onChange={(prodName) => onChange({ ...value, prodName })}
+          />
           <Field label="Search">
             <TextInput
               value={value.search}
@@ -234,16 +154,12 @@ export function ExcelKindForm({
           </Field>
         </>
       ) : (
-        <Field label="SKUs">
-          <MultiSelect
-            options={(skusQuery.data?.items ?? []).map((s) => ({
-              value: s.id,
-              label: `${s.title} (${s.id})`,
-            }))}
-            value={value.skuIds}
-            onChange={(skuIds) => onChange({ ...value, skuIds })}
-          />
-        </Field>
+        <SkuMultiPicker
+          values={value.skuIds}
+          {...(value.konkName ? { konkName: value.konkName } : {})}
+          {...(value.prodName ? { prodName: value.prodName } : {})}
+          onChange={(skuIds) => onChange({ ...value, skuIds })}
+        />
       )}
     </div>
   );

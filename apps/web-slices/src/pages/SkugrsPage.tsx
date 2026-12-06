@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.js';
+import { EntityLabelCell } from '../components/EntityLabelCell.js';
 import { KonkNameSelect } from '../components/KonkNameSelect.js';
 import { ProdNameSelect } from '../components/ProdNameSelect.js';
+import { useCatalogLabelMaps } from '../hooks/useCatalogLabelMaps.js';
 import { formatApiError } from '../lib/apiError.js';
 import {
   PageHeader,
@@ -15,7 +17,10 @@ import {
   FormDrawer,
   TextInput,
   TextSelect,
-  VirtualizedTable,
+  TableShell,
+  Th,
+  Td,
+  PaginationBar,
 } from '@balloons/ui';
 import {
   parseCatalogListSearch,
@@ -27,7 +32,6 @@ export function SkugrsPage() {
   const { canWrite } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = parseCatalogListSearch(searchParams);
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [konkName, setKonkName] = useState('');
@@ -35,12 +39,17 @@ export function SkugrsPage() {
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isCreateOpen, setCreateOpen] = useState(false);
+  const { konkByName, prodByName } = useCatalogLabelMaps();
 
   const listQuery = useQuery({
     queryKey: ['catalog', 'skugrs', filters],
     queryFn: () =>
       api.listSkugrs({
+        page: filters.page,
+        limit: filters.limit,
+        ...(filters.search ? { search: filters.search } : {}),
         ...(filters.konkName ? { konkName: filters.konkName } : {}),
+        ...(filters.prodName ? { prodName: filters.prodName } : {}),
         ...(filters.isSliced !== undefined ? { isSliced: filters.isSliced } : {}),
       }),
   });
@@ -55,6 +64,8 @@ export function SkugrsPage() {
     },
     onError: (err) => setError(formatApiError(err, 'Create failed')),
   });
+
+  const pagination = listQuery.data?.pagination;
 
   return (
     <div className="space-y-4">
@@ -71,6 +82,21 @@ export function SkugrsPage() {
       />
 
       <div className="flex flex-wrap items-end gap-3 bb-panel rounded-xl p-3">
+        <Field label="Search">
+          <TextInput
+            value={filters.search ?? ''}
+            placeholder="Title…"
+            onChange={(e) =>
+              setSearchParams(
+                writeCatalogListSearch(
+                  patchCatalogListSearch(filters, {
+                    search: e.target.value ? e.target.value : null,
+                  }),
+                ),
+              )
+            }
+          />
+        </Field>
         <Field label="Konk">
           <KonkNameSelect
             allowEmpty
@@ -80,6 +106,21 @@ export function SkugrsPage() {
                 writeCatalogListSearch(
                   patchCatalogListSearch(filters, {
                     konkName: e.target.value ? e.target.value : null,
+                  }),
+                ),
+              )
+            }
+          />
+        </Field>
+        <Field label="Prod">
+          <ProdNameSelect
+            allowEmpty
+            value={filters.prodName ?? ''}
+            onChange={(e) =>
+              setSearchParams(
+                writeCatalogListSearch(
+                  patchCatalogListSearch(filters, {
+                    prodName: e.target.value ? e.target.value : null,
                   }),
                 ),
               )
@@ -116,48 +157,62 @@ export function SkugrsPage() {
         onRetry={() => void listQuery.refetch()}
       >
         {listQuery.data ? (
-          <VirtualizedTable
-            rows={listQuery.data.items}
-            getRowKey={(row) => row.id}
-            emptyMessage="No skugrs match filters"
-            onRowClick={(row) => void navigate(`/skugrs/${row.id}`)}
-            columns={[
-              {
-                id: 'id',
-                header: 'Id',
-                className: 'font-mono text-xs',
-                cell: (row) => (
-                  <Link
-                    to={`/skugrs/${row.id}`}
-                    className="underline"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {row.id}
-                  </Link>
-                ),
-              },
-              {
-                id: 'konk',
-                header: 'Konk',
-                className: 'font-mono text-xs',
-                cell: (row) => row.konkName,
-              },
-              {
-                id: 'prod',
-                header: 'Prod',
-                className: 'font-mono text-xs',
-                cell: (row) => row.prodName,
-              },
-              { id: 'title', header: 'Title', cell: (row) => row.title },
-              {
-                id: 'sliced',
-                header: 'Sliced',
-                cell: (row) => String(row.isSliced),
-              },
-            ]}
-          />
+          <TableShell>
+            <thead className="border-b border-surface-border bg-foreground/5">
+              <tr>
+                <Th>Title</Th>
+                <Th>Konk</Th>
+                <Th>Prod</Th>
+                <Th>Sliced</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {listQuery.data.items.map((row) => {
+                const konk = konkByName.get(row.konkName);
+                const prod = prodByName.get(row.prodName);
+                return (
+                  <tr key={row.id} className="border-t border-surface-border/60">
+                    <Td>
+                      <Link to={`/skugrs/${row.id}`} className="underline">
+                        {row.title}
+                      </Link>
+                    </Td>
+                    <Td>
+                      <EntityLabelCell
+                        {...(konk?.title ? { title: konk.title } : {})}
+                        {...(konk?.imageUrl ? { imageUrl: konk.imageUrl } : {})}
+                        fallback={row.konkName}
+                      />
+                    </Td>
+                    <Td>
+                      <EntityLabelCell
+                        {...(prod?.title ? { title: prod.title } : {})}
+                        {...(prod?.imageUrl ? { imageUrl: prod.imageUrl } : {})}
+                        fallback={row.prodName}
+                      />
+                    </Td>
+                    <Td>{String(row.isSliced)}</Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </TableShell>
         ) : null}
       </QueryState>
+
+      {pagination ? (
+        <PaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          total={pagination.total}
+          hasNext={pagination.hasNext}
+          hasPrev={pagination.hasPrev}
+          disabled={listQuery.isFetching}
+          onPageChange={(page) =>
+            setSearchParams(writeCatalogListSearch(patchCatalogListSearch(filters, { page })))
+          }
+        />
+      ) : null}
 
       <FormDrawer open={isCreateOpen} onOpenChange={setCreateOpen} title="Create skugr">
         <div className="grid gap-3">

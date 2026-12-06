@@ -5,7 +5,7 @@ import type {
   SlicePoint,
   SliceStore,
 } from '@balloons/domain';
-import { toSliceDate } from '@balloons/domain';
+import { collectCatalogPages, toSliceDate } from '@balloons/domain';
 import { computePersistedDaySales } from './salesMath.js';
 import { enumerateSliceDates, sliceDateMinusDays, sliceDatePlusDays } from './sliceDateShift.js';
 
@@ -31,7 +31,9 @@ async function loadProdNameByProductId(
   catalog: CatalogStore,
   konkName: string,
 ): Promise<Map<string, string>> {
-  const skus = await catalog.listSkus({ konkName });
+  const skus = await collectCatalogPages((page, limit) =>
+    catalog.listSkus({ konkName, page, limit }),
+  );
   const map = new Map<string, string>();
   for (const sku of skus) {
     if (!sku.productId || !sku.prodName) continue;

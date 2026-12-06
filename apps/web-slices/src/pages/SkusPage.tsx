@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
 import { useAuth } from '../auth/AuthContext.js';
+import { EntityLabelCell } from '../components/EntityLabelCell.js';
 import { KonkNameSelect } from '../components/KonkNameSelect.js';
 import { ProdNameSelect } from '../components/ProdNameSelect.js';
+import { useCatalogLabelMaps } from '../hooks/useCatalogLabelMaps.js';
 import { formatApiError } from '../lib/apiError.js';
 import {
   PageHeader,
@@ -15,7 +17,10 @@ import {
   FormDrawer,
   TextInput,
   TextSelect,
-  VirtualizedTable,
+  TableShell,
+  Th,
+  Td,
+  PaginationBar,
 } from '@balloons/ui';
 import {
   parseCatalogListSearch,
@@ -27,7 +32,6 @@ export function SkusPage() {
   const { canWrite } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = parseCatalogListSearch(searchParams);
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [konkName, setKonkName] = useState('');
@@ -36,12 +40,17 @@ export function SkusPage() {
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isCreateOpen, setCreateOpen] = useState(false);
+  const { konkByName, prodByName } = useCatalogLabelMaps();
 
   const listQuery = useQuery({
     queryKey: ['catalog', 'skus', filters],
     queryFn: () =>
       api.listSkus({
+        page: filters.page,
+        limit: filters.limit,
+        ...(filters.search ? { search: filters.search } : {}),
         ...(filters.konkName ? { konkName: filters.konkName } : {}),
+        ...(filters.prodName ? { prodName: filters.prodName } : {}),
         ...(filters.isInvalid !== undefined ? { isInvalid: filters.isInvalid } : {}),
       }),
   });
@@ -64,6 +73,8 @@ export function SkusPage() {
     onError: (err) => setError(formatApiError(err, 'Create failed')),
   });
 
+  const pagination = listQuery.data?.pagination;
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -79,6 +90,21 @@ export function SkusPage() {
       />
 
       <div className="flex flex-wrap items-end gap-3 bb-panel rounded-xl p-3">
+        <Field label="Search">
+          <TextInput
+            value={filters.search ?? ''}
+            placeholder="Title / productId / artikul…"
+            onChange={(e) =>
+              setSearchParams(
+                writeCatalogListSearch(
+                  patchCatalogListSearch(filters, {
+                    search: e.target.value ? e.target.value : null,
+                  }),
+                ),
+              )
+            }
+          />
+        </Field>
         <Field label="Konk">
           <KonkNameSelect
             allowEmpty
@@ -88,6 +114,21 @@ export function SkusPage() {
                 writeCatalogListSearch(
                   patchCatalogListSearch(filters, {
                     konkName: e.target.value ? e.target.value : null,
+                  }),
+                ),
+              )
+            }
+          />
+        </Field>
+        <Field label="Prod">
+          <ProdNameSelect
+            allowEmpty
+            value={filters.prodName ?? ''}
+            onChange={(e) =>
+              setSearchParams(
+                writeCatalogListSearch(
+                  patchCatalogListSearch(filters, {
+                    prodName: e.target.value ? e.target.value : null,
                   }),
                 ),
               )
@@ -124,48 +165,72 @@ export function SkusPage() {
         onRetry={() => void listQuery.refetch()}
       >
         {listQuery.data ? (
-          <VirtualizedTable
-            rows={listQuery.data.items}
-            getRowKey={(row) => row.id}
-            emptyMessage="No SKUs match filters"
-            onRowClick={(row) => void navigate(`/skus/${row.id}`)}
-            columns={[
-              {
-                id: 'id',
-                header: 'Id',
-                className: 'font-mono text-xs',
-                cell: (row) => (
-                  <Link
-                    to={`/skus/${row.id}`}
-                    className="underline"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {row.id}
-                  </Link>
-                ),
-              },
-              {
-                id: 'konk',
-                header: 'Konk',
-                className: 'font-mono text-xs',
-                cell: (row) => row.konkName,
-              },
-              {
-                id: 'productId',
-                header: 'Product',
-                className: 'font-mono text-xs',
-                cell: (row) => row.productId,
-              },
-              { id: 'title', header: 'Title', cell: (row) => row.title },
-              {
-                id: 'invalid',
-                header: 'Invalid',
-                cell: (row) => String(row.isInvalid),
-              },
-            ]}
-          />
+          <TableShell>
+            <thead className="border-b border-surface-border bg-foreground/5">
+              <tr>
+                <Th>Title</Th>
+                <Th>Konk</Th>
+                <Th>Prod</Th>
+                <Th>Product</Th>
+                <Th>Invalid</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {listQuery.data.items.map((row) => {
+                const konk = konkByName.get(row.konkName);
+                const prod = prodByName.get(row.prodName);
+                return (
+                  <tr key={row.id} className="border-t border-surface-border/60">
+                    <Td>
+                      <Link
+                        to={`/skus/${row.id}`}
+                        className="inline-flex min-w-0 items-center gap-2 underline"
+                      >
+                        {row.imageUrl ? (
+                          <span className="bb-entity-thumb h-6 w-6">
+                            <img src={row.imageUrl} alt="" />
+                          </span>
+                        ) : null}
+                        <span className="truncate">{row.title}</span>
+                      </Link>
+                    </Td>
+                    <Td>
+                      <EntityLabelCell
+                        {...(konk?.title ? { title: konk.title } : {})}
+                        {...(konk?.imageUrl ? { imageUrl: konk.imageUrl } : {})}
+                        fallback={row.konkName}
+                      />
+                    </Td>
+                    <Td>
+                      <EntityLabelCell
+                        {...(prod?.title ? { title: prod.title } : {})}
+                        {...(prod?.imageUrl ? { imageUrl: prod.imageUrl } : {})}
+                        fallback={row.prodName}
+                      />
+                    </Td>
+                    <Td className="font-mono text-xs">{row.productId}</Td>
+                    <Td>{String(row.isInvalid)}</Td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </TableShell>
         ) : null}
       </QueryState>
+
+      {pagination ? (
+        <PaginationBar
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          total={pagination.total}
+          hasNext={pagination.hasNext}
+          hasPrev={pagination.hasPrev}
+          disabled={listQuery.isFetching}
+          onPageChange={(page) =>
+            setSearchParams(writeCatalogListSearch(patchCatalogListSearch(filters, { page })))
+          }
+        />
+      ) : null}
 
       <FormDrawer open={isCreateOpen} onOpenChange={setCreateOpen} title="Create SKU">
         <div className="grid gap-3">

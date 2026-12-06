@@ -70,6 +70,10 @@ function joinUrl(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, '')}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
+function queryNumber(value: number | undefined): string | undefined {
+  return value === undefined ? undefined : String(value);
+}
+
 export function createWebApiClient(options: WebApiClientOptions) {
   const fetcher = options.fetch ?? fetch;
 
@@ -145,7 +149,15 @@ export function createWebApiClient(options: WebApiClientOptions) {
 
     me: () => request('GET', '/auth/me', { schema: meResponseSchema }),
 
-    listKonks: () => request('GET', '/catalog/konks', { schema: listKonksResponseSchema }),
+    listKonks: (query?: { page?: number; limit?: number; search?: string }) =>
+      request('GET', '/catalog/konks', {
+        query: {
+          page: queryNumber(query?.page),
+          limit: queryNumber(query?.limit),
+          search: query?.search,
+        },
+        schema: listKonksResponseSchema,
+      }),
     getKonk: (name: string) =>
       request('GET', `/catalog/konks/${encodeURIComponent(name)}`, { schema: konkSchema }),
     seedKonk: (body: z.input<typeof seedKonkRequestSchema>) =>
@@ -161,7 +173,15 @@ export function createWebApiClient(options: WebApiClientOptions) {
     deleteKonk: async (name: string): Promise<{ ok: true }> =>
       request('DELETE', `/catalog/konks/${encodeURIComponent(name)}`),
 
-    listProds: () => request('GET', '/catalog/prods', { schema: listProdsResponseSchema }),
+    listProds: (query?: { page?: number; limit?: number; search?: string }) =>
+      request('GET', '/catalog/prods', {
+        query: {
+          page: queryNumber(query?.page),
+          limit: queryNumber(query?.limit),
+          search: query?.search,
+        },
+        schema: listProdsResponseSchema,
+      }),
     getProd: (name: string) =>
       request('GET', `/catalog/prods/${encodeURIComponent(name)}`, { schema: prodSchema }),
     seedProd: (body: z.input<typeof seedProdRequestSchema>) =>
@@ -177,10 +197,21 @@ export function createWebApiClient(options: WebApiClientOptions) {
     deleteProd: async (name: string): Promise<{ ok: true }> =>
       request('DELETE', `/catalog/prods/${encodeURIComponent(name)}`),
 
-    listSkus: (query?: { konkName?: string; isInvalid?: boolean }) =>
+    listSkus: (query?: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      konkName?: string;
+      prodName?: string;
+      isInvalid?: boolean;
+    }) =>
       request('GET', '/catalog/skus', {
         query: {
+          page: queryNumber(query?.page),
+          limit: queryNumber(query?.limit),
+          search: query?.search,
           konkName: query?.konkName,
+          prodName: query?.prodName,
           isInvalid: query?.isInvalid === undefined ? undefined : String(query.isInvalid),
         },
         schema: listSkusResponseSchema,
@@ -200,10 +231,21 @@ export function createWebApiClient(options: WebApiClientOptions) {
     deleteSku: async (id: string): Promise<{ ok: true }> =>
       request('DELETE', `/catalog/skus/${encodeURIComponent(id)}`),
 
-    listSkugrs: (query?: { konkName?: string; isSliced?: boolean }) =>
+    listSkugrs: (query?: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      konkName?: string;
+      prodName?: string;
+      isSliced?: boolean;
+    }) =>
       request('GET', '/catalog/skugrs', {
         query: {
+          page: queryNumber(query?.page),
+          limit: queryNumber(query?.limit),
+          search: query?.search,
           konkName: query?.konkName,
+          prodName: query?.prodName,
           isSliced: query?.isSliced === undefined ? undefined : String(query.isSliced),
         },
         schema: listSkugrsResponseSchema,

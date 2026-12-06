@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_DATE_FROM,
-  DEFAULT_DATE_TO,
   DEFAULT_KONK,
   DEFAULT_PROD,
+  defaultDateFrom,
+  defaultDateRange,
+  defaultDateTo,
   parseKonkDateRangeSearch,
   parseProdDateRangeSearch,
   parseReportRangeSearch,
@@ -19,13 +20,33 @@ import {
 } from './urlSearch.js';
 
 describe('report URL search helpers', () => {
-  it('parses report range with defaults', () => {
+  it('defaults dates to inclusive last 7 days', () => {
+    const today = new Date(2026, 6, 16);
+    expect(defaultDateRange(today)).toEqual({
+      dateFrom: '2026-07-10',
+      dateTo: '2026-07-16',
+    });
+    expect(defaultDateFrom(today)).toBe('2026-07-10');
+    expect(defaultDateTo(today)).toBe('2026-07-16');
+  });
+
+  it('parses report range with date defaults and empty konk/prod', () => {
     expect(parseReportRangeSearch(new URLSearchParams())).toEqual({
       konk: DEFAULT_KONK,
       prod: DEFAULT_PROD,
-      dateFrom: DEFAULT_DATE_FROM,
-      dateTo: DEFAULT_DATE_TO,
+      dateFrom: defaultDateFrom(),
+      dateTo: defaultDateTo(),
     });
+    expect(DEFAULT_KONK).toBe('');
+    expect(DEFAULT_PROD).toBe('');
+    const written = writeReportRangeSearch({
+      konk: '',
+      prod: '',
+      dateFrom: defaultDateFrom(),
+      dateTo: defaultDateTo(),
+    });
+    expect(written.has('konk')).toBe(false);
+    expect(written.has('prod')).toBe(false);
   });
 
   it('round-trips report range including skugrIds', () => {
@@ -63,7 +84,7 @@ describe('report URL search helpers', () => {
   it('parses konk / prod / skugr / selection searches', () => {
     expect(parseKonkDateRangeSearch(new URLSearchParams('konk=balun'))).toMatchObject({
       konk: 'balun',
-      dateFrom: DEFAULT_DATE_FROM,
+      dateFrom: defaultDateFrom(),
     });
     expect(
       parseProdDateRangeSearch(new URLSearchParams('prod=latex&excludeKonks=air')),

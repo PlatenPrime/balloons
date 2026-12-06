@@ -17,7 +17,7 @@ Ids are plain strings (sandbox-friendly; not ObjectId).
 
 ## Ports
 
-- `CatalogStore` — read + seed + update/delete for konks/prods/skus/skugrs/stock-bands
+- `CatalogStore` — paged `listKonks|Prods|Skus|Skugrs` (`page`/`limit`/`search` + filters → `{ items, pagination }`) + seed/update/delete; `collectCatalogPages` for engine paths that still need the full filtered set
 - Range caps — `assertRangeCap` / `RANGE_CAP_*_DAYS` (93 discover / 31 post-correct / 366 patch)
 - `SliceStore` — points by `(konkName, productId, date)` + day-meta + `listPointsForProductRange`
 - `ManufacturerDaySalesStore` — materialize replace/list for manufacturer day sales

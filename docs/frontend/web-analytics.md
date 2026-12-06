@@ -42,7 +42,7 @@ Live analytics: API `ANALYTICS_MONGO_URI` (Phase 7 RO). Без URI — memory se
 | `/comparison/skus`  | Multi-SKU selection pie             | `GET /reports/selection-pie`                   |
 | `/excel`            | Kind forms + job list/poll/download | `/excel-jobs*`                                 |
 
-Default URL filters: `konk=air`, `prod=sample-prod`, `dateFrom=2026-07-14`, `dateTo=2026-07-16`.
+Default URL filters: dates = last 7 days (`7d` preset, local today). Konk / prod / SKU are empty until the operator picks them (no `air` / `sample-prod` / first-SKU auto-fill). Excel Create is gated until required picks are set; selection `selectAll` with no filters warns that the job covers all SKUs in range.
 
 Comparison session: `sessionStorage` key `balloons.web-analytics.comparison` (dates/prod/tab-specific); URL остаётся source of truth после Apply.
 
@@ -50,9 +50,11 @@ Comparison session: `sessionStorage` key `balloons.web-analytics.comparison` (da
 
 1. **Charts:** draft filters → Apply → URL → TanStack Query (`staleTime` reports 30s / catalog 5m) → `SeriesChart` / `PieChartCard` + `MetricStrip`.
 2. **Statistics drill:** overview → prod (prefetch on hover) → skugr → optional `/sku` / `/sku/range`.
-3. **Comparison:** tabs Konks | SKUs; MultiSelect вместо CSV; session restore при пустом URL.
+3. **Comparison:** tabs Konks | SKUs; searchable catalog dialogs (infinite scroll) вместо dump-all MultiSelect; session restore при пустом URL.
 4. **Excel:** kind select + kind-specific form → create → poll → download / cancel. JSON textarea нет.
 5. **Cross-app:** Sales/Stock → ops `/slices?konk&day` via `VITE_SLICES_APP_URL` (`dateTo` → wire day).
+
+Catalog pickers: **Konk/Prod** stay as `EntitySelect` (title + image). **Skugr/SKU** use `CatalogEntityDialog` (search + infinite `page`). Skugr list is scoped by selected konk; when prod is set — by `prodName` too; changing konk/prod clears skugr. Skugr thumbnails use manufacturer `imageUrl`.
 
 ## UI-паттерн
 

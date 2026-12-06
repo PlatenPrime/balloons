@@ -32,13 +32,13 @@ Seeded demo konk: `air`. Default day на `/slices`: `2026-07-15T00:00:00.000Z`.
 | ------------------ | ---------------------------------------------------------------------------------- |
 | `/login`           | Auth (JWT)                                                                         |
 | `/health`          | Status card: API reachable, signed-in user, base URL. Footer link, not a nav group |
-| `/konks`           | List + create                                                                      |
+| `/konks`           | Paged list + search + create                                                       |
 | `/konks/:name`     | Edit/delete + **client-ingest** (Capture / paste)                                  |
-| `/prods`           | Manufacturers list + create                                                        |
+| `/prods`           | Paged manufacturers list + search + create                                         |
 | `/prods/:name`     | Edit/delete                                                                        |
-| `/skugrs`          | List + create; filters `konkName`, `isSliced` (entity select)                      |
+| `/skugrs`          | Paged list; URL `page`/`limit`/`search`/`konkName`/`prodName`/`isSliced`           |
 | `/skugrs/:id`      | Edit/delete; clickable skuIds                                                      |
-| `/skus`            | List + create; filters `konkName`, `isInvalid`                                     |
+| `/skus`            | Paged list; URL `page`/`limit`/`search`/`konkName`/`prodName`/`isInvalid`          |
 | `/skus/:id`        | Edit/delete; links to day slices / ingest                                          |
 | `/slices`          | Day monitor: meta, invalid table, Run slice / Compensation, putPoint, deep-links   |
 | `/jobs`            | sliceJobs list + poll/cancel; URL filters `kind` / `konk`; link back to day        |

@@ -2,18 +2,16 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Field,
   Metric,
   MetricStrip,
-  MultiSelect,
   PageHeader,
   PieChartCard,
   QueryState,
-  TextSelect,
   joinMultiValue,
   splitMultiValue,
 } from '@balloons/ui';
 import { api } from '../api/client.js';
+import { KonkMultiPicker, ProdPicker } from '../components/catalog/CatalogPickers.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
 import {
   mergeComparisonSession,
@@ -22,7 +20,7 @@ import {
   sessionFromKonks,
   writeComparisonSession,
 } from '../lib/comparisonSession.js';
-import { catalogQueryOptions, reportsQueryOptions } from '../lib/queryDefaults.js';
+import { reportsQueryOptions } from '../lib/queryDefaults.js';
 import { mapNamedSalesPie, type SalesPcsRow } from '../lib/reportPies.js';
 import { parseProdDateRangeSearch, writeProdDateRangeSearch } from '../lib/urlSearch.js';
 import { useSyncedDraft } from '../lib/useSyncedDraft.js';
@@ -40,16 +38,7 @@ export function ComparisonKonksPage() {
   }, [searchParams]);
   const [draft, setDraft] = useSyncedDraft(applied);
 
-  const prodsQuery = useQuery({
-    queryKey: ['catalog', 'prods'],
-    queryFn: () => api.listProds(),
-    ...catalogQueryOptions,
-  });
-  const konksQuery = useQuery({
-    queryKey: ['catalog', 'konks'],
-    queryFn: () => api.listKonks(),
-    ...catalogQueryOptions,
-  });
+  const canQuery = applied.prod.length > 0;
 
   const query = useQuery({
     queryKey: ['reports', 'prod-konks-pie', applied],
@@ -60,6 +49,7 @@ export function ComparisonKonksPage() {
         dateTo: applied.dateTo,
         ...(applied.excludeKonks ? { excludeKonks: applied.excludeKonks } : {}),
       }) as Promise<ProdKonksPie>,
+    enabled: canQuery,
     ...reportsQueryOptions,
   });
 
@@ -86,39 +76,23 @@ export function ComparisonKonksPage() {
       />
 
       <div className="grid gap-3 rounded-xl bb-panel p-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="Prod">
-          <TextSelect
-            value={draft.prod}
-            onChange={(e) => setDraft({ ...draft, prod: e.target.value })}
-          >
-            {(prodsQuery.data?.items ?? []).map((p) => (
-              <option key={p.id} value={p.name}>
-                {p.title} ({p.name})
-              </option>
-            ))}
-          </TextSelect>
-        </Field>
+        <ProdPicker value={draft.prod} onChange={(prod) => setDraft({ ...draft, prod })} />
         <DateRangeFields
           dateFrom={draft.dateFrom}
           dateTo={draft.dateTo}
           onChange={(patch) => setDraft({ ...draft, ...patch })}
         />
-        <Field label="Exclude konks">
-          <MultiSelect
-            options={(konksQuery.data?.items ?? []).map((k) => ({
-              value: k.name,
-              label: `${k.title} (${k.name})`,
-            }))}
-            value={excludeSelected}
-            onChange={(next) => {
-              const joined = joinMultiValue(next);
-              const updated = { ...draft };
-              if (joined) updated.excludeKonks = joined;
-              else delete updated.excludeKonks;
-              setDraft(updated);
-            }}
-          />
-        </Field>
+        <KonkMultiPicker
+          label="Exclude konks"
+          values={excludeSelected}
+          onChange={(next) => {
+            const joined = joinMultiValue(next);
+            const updated = { ...draft };
+            if (joined) updated.excludeKonks = joined;
+            else delete updated.excludeKonks;
+            setDraft(updated);
+          }}
+        />
       </div>
 
       {query.data ? (
@@ -129,12 +103,12 @@ export function ComparisonKonksPage() {
       ) : null}
 
       <QueryState
-        isLoading={query.isLoading}
+        isLoading={canQuery && query.isLoading}
         error={query.error}
-        isEmpty={pieData.length === 0}
-        emptyMessage="No peer konk sales in range"
+        isEmpty={!canQuery || pieData.length === 0}
+        emptyMessage={canQuery ? 'No peer konk sales in range' : 'Select a prod, then Apply'}
         variant="chart"
-        onRetry={() => void query.refetch()}
+        {...(canQuery ? { onRetry: () => void query.refetch() } : {})}
       >
         <PieChartCard data={pieData} />
       </QueryState>

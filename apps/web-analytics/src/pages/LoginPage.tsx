@@ -1,4 +1,5 @@
-import { Button, Field, TextInput } from '@balloons/ui';
+import { Button, Field, PasswordInput, TextInput } from '@balloons/ui';
+
 import { WebApiClientError } from '@balloons/web-api-client';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
@@ -70,7 +71,7 @@ export function LoginPage() {
         </Field>
 
         <Field label="Password">
-          <TextInput type="password" autoComplete="current-password" {...register('password')} />
+          <PasswordInput autoComplete="current-password" {...register('password')} />
           {errors.password ? (
             <span className="text-xs text-danger">{errors.password.message}</span>
           ) : null}

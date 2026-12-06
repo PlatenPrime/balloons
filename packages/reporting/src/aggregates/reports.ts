@@ -1,5 +1,5 @@
 import type { CatalogStore, ManufacturerDaySalesStore, SliceStore } from '@balloons/domain';
-import { toSliceDate } from '@balloons/domain';
+import { collectCatalogPages, toSliceDate } from '@balloons/domain';
 import { computeSharePercent } from '../salesMath.js';
 import { resolveKonkProdSkus, resolveSelectionSkus, resolveSkugrWithSkus } from '../resolveSkus.js';
 import {
@@ -151,8 +151,13 @@ export async function reportKonkProdSkugrGroupsSales(params: {
   data: Array<{ skugrId: string; title: string; salesPcs: number; salesUah: number }>;
   all: SalesPcsUah;
 } | null> {
-  const groups = (await params.catalog.listSkugrs({ konkName: params.konk })).filter(
-    (g) => g.prodName === params.prod,
+  const groups = await collectCatalogPages((page, limit) =>
+    params.catalog.listSkugrs({
+      konkName: params.konk,
+      prodName: params.prod,
+      page,
+      limit,
+    }),
   );
   const data: Array<{ skugrId: string; title: string; salesPcs: number; salesUah: number }> = [];
   const all = emptyTotals('all');
@@ -319,7 +324,9 @@ export async function reportManufacturersPie(params: {
   dateTo: Date;
 }): Promise<{ data: Record<string, SalesPcsUah>; all: SalesPcsUah }> {
   const rows = await params.sales.listByKonkDateRange(params.konk, params.dateFrom, params.dateTo);
-  const prods = await params.catalog.listProds();
+  const prods = await collectCatalogPages((page, limit) =>
+    params.catalog.listProds({ page, limit }),
+  );
   const titleByName = new Map(prods.map((p) => [p.name, p.title]));
   const data: Record<string, SalesPcsUah> = {};
   const all = emptyTotals('all');
@@ -345,7 +352,9 @@ export async function reportProdKonksPie(params: {
 }): Promise<{ data: Record<string, SalesPcsUah>; all: SalesPcsUah }> {
   const exclude = new Set((params.excludeKonks ?? []).map((k) => k.trim().toLowerCase()));
   const rows = await params.sales.listByProdDateRange(params.prod, params.dateFrom, params.dateTo);
-  const konks = await params.catalog.listKonks();
+  const konks = await collectCatalogPages((page, limit) =>
+    params.catalog.listKonks({ page, limit }),
+  );
   const titleByName = new Map(konks.map((k) => [k.name, k.title]));
   const data: Record<string, SalesPcsUah> = {};
   const all = emptyTotals('all');

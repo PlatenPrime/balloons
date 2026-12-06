@@ -123,16 +123,38 @@ export function buildCorrectionsHref(
   return qs ? `${path}?${qs}` : path;
 }
 
+export const DEFAULT_CATALOG_PAGE = 1;
+export const DEFAULT_CATALOG_LIMIT = 20;
+
 export type CatalogListSearch = {
+  page: number;
+  limit: number;
+  search?: string;
   konkName?: string;
+  prodName?: string;
   isInvalid?: boolean;
   isSliced?: boolean;
 };
 
+function readPositiveInt(params: URLSearchParams, key: string, fallback: number): number {
+  const raw = readSearchParam(params, key);
+  if (raw === undefined) return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 1) return fallback;
+  return Math.floor(n);
+}
+
 export function parseCatalogListSearch(params: URLSearchParams): CatalogListSearch {
-  const out: CatalogListSearch = {};
+  const out: CatalogListSearch = {
+    page: readPositiveInt(params, 'page', DEFAULT_CATALOG_PAGE),
+    limit: Math.min(100, readPositiveInt(params, 'limit', DEFAULT_CATALOG_LIMIT)),
+  };
+  const search = readSearchParam(params, 'search');
+  if (search !== undefined) out.search = search;
   const konkName = readSearchParam(params, 'konkName');
   if (konkName !== undefined) out.konkName = konkName;
+  const prodName = readSearchParam(params, 'prodName');
+  if (prodName !== undefined) out.prodName = prodName;
   const isInvalid = readBoolSearchParam(params, 'isInvalid');
   if (isInvalid !== undefined) out.isInvalid = isInvalid;
   const isSliced = readBoolSearchParam(params, 'isSliced');
@@ -142,7 +164,11 @@ export function parseCatalogListSearch(params: URLSearchParams): CatalogListSear
 
 export function writeCatalogListSearch(next: CatalogListSearch): URLSearchParams {
   const params = new URLSearchParams();
+  if (next.page !== DEFAULT_CATALOG_PAGE) params.set('page', String(next.page));
+  if (next.limit !== DEFAULT_CATALOG_LIMIT) params.set('limit', String(next.limit));
+  if (next.search) params.set('search', next.search);
   if (next.konkName) params.set('konkName', next.konkName);
+  if (next.prodName) params.set('prodName', next.prodName);
   if (next.isInvalid !== undefined) params.set('isInvalid', String(next.isInvalid));
   if (next.isSliced !== undefined) params.set('isSliced', String(next.isSliced));
   return params;
@@ -152,17 +178,37 @@ export function writeCatalogListSearch(next: CatalogListSearch): URLSearchParams
 export function patchCatalogListSearch(
   current: CatalogListSearch,
   patch: {
+    page?: number | null;
+    limit?: number | null;
+    search?: string | null;
     konkName?: string | null;
+    prodName?: string | null;
     isInvalid?: boolean | null;
     isSliced?: boolean | null;
   },
 ): CatalogListSearch {
-  const next: CatalogListSearch = {};
+  const next: CatalogListSearch = {
+    page: patch.page === null ? DEFAULT_CATALOG_PAGE : (patch.page ?? current.page),
+    limit: patch.limit === null ? DEFAULT_CATALOG_LIMIT : (patch.limit ?? current.limit),
+  };
+  const search = patch.search === null ? undefined : (patch.search ?? current.search);
   const konkName = patch.konkName === null ? undefined : (patch.konkName ?? current.konkName);
+  const prodName = patch.prodName === null ? undefined : (patch.prodName ?? current.prodName);
   const isInvalid = patch.isInvalid === null ? undefined : (patch.isInvalid ?? current.isInvalid);
   const isSliced = patch.isSliced === null ? undefined : (patch.isSliced ?? current.isSliced);
+  if (search !== undefined) next.search = search;
   if (konkName !== undefined) next.konkName = konkName;
+  if (prodName !== undefined) next.prodName = prodName;
   if (isInvalid !== undefined) next.isInvalid = isInvalid;
   if (isSliced !== undefined) next.isSliced = isSliced;
+
+  const filterChanged =
+    patch.search !== undefined ||
+    patch.konkName !== undefined ||
+    patch.prodName !== undefined ||
+    patch.isInvalid !== undefined ||
+    patch.isSliced !== undefined;
+  if (filterChanged && patch.page === undefined) next.page = DEFAULT_CATALOG_PAGE;
+
   return next;
 }

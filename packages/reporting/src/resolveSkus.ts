@@ -1,4 +1,4 @@
-import type { CatalogStore, Sku, Skugr } from '@balloons/domain';
+import { collectCatalogPages, type CatalogStore, type Sku, type Skugr } from '@balloons/domain';
 
 export type ResolveKonkProdSkusParams = {
   catalog: CatalogStore;
@@ -9,7 +9,9 @@ export type ResolveKonkProdSkusParams = {
 
 export async function resolveKonkProdSkus(params: ResolveKonkProdSkusParams): Promise<Sku[]> {
   const { catalog, konk, prod } = params;
-  const all = (await catalog.listSkus({ konkName: konk })).filter((s) => s.prodName === prod);
+  const all = await collectCatalogPages((page, limit) =>
+    catalog.listSkus({ konkName: konk, prodName: prod, page, limit }),
+  );
 
   if (!params.skugrIds?.length) return all;
 
@@ -50,20 +52,15 @@ export type SelectionResolveParams = {
 
 export async function resolveSelectionSkus(params: SelectionResolveParams): Promise<Sku[]> {
   if ('selectAll' in params && params.selectAll === true) {
-    let skus = await params.catalog.listSkus(
-      params.konkName ? { konkName: params.konkName } : undefined,
+    return collectCatalogPages((page, limit) =>
+      params.catalog.listSkus({
+        page,
+        limit,
+        ...(params.konkName ? { konkName: params.konkName } : {}),
+        ...(params.prodName ? { prodName: params.prodName } : {}),
+        ...(params.search ? { search: params.search } : {}),
+      }),
     );
-    if (params.prodName) skus = skus.filter((s) => s.prodName === params.prodName);
-    if (params.search?.trim()) {
-      const q = params.search.trim().toLowerCase();
-      skus = skus.filter(
-        (s) =>
-          s.title.toLowerCase().includes(q) ||
-          s.artikul.toLowerCase().includes(q) ||
-          s.productId.toLowerCase().includes(q),
-      );
-    }
-    return skus;
   }
 
   return resolveSkusByIds(params.catalog, params.skuIds);

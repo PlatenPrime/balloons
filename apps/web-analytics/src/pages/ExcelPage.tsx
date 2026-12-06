@@ -1,6 +1,6 @@
 import { WebApiClientError, type excelJobSchema } from '@balloons/web-api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { z } from 'zod';
 import { Banner, Button, PageHeader, QueryState, TableShell, Td, Th, toast } from '@balloons/ui';
 import { api } from '../api/client.js';
@@ -12,12 +12,14 @@ import {
   buildParamsForKind,
   defaultFormState,
   excelDownloadFilename,
-  withDefaultSkuId,
+  excelFormReady,
+  excelFormReadyHint,
+  excelSelectionBreadthHint,
   type ExcelFormState,
   type ExcelKind,
 } from '../lib/excelParams.js';
 import { excelJobPollIntervalMs, isTerminalExcelJobStatus } from '../lib/excelJobStatus.js';
-import { catalogQueryOptions, excelListQueryOptions } from '../lib/queryDefaults.js';
+import { excelListQueryOptions } from '../lib/queryDefaults.js';
 
 type ExcelJob = z.infer<typeof excelJobSchema>;
 
@@ -40,20 +42,6 @@ export function ExcelPage() {
   const [error, setError] = useState<string | null>(null);
   const [watchId, setWatchId] = useState<string | null>(null);
 
-  const skusQuery = useQuery({
-    queryKey: ['catalog', 'skus'],
-    queryFn: () => api.listSkus(),
-    ...catalogQueryOptions,
-  });
-
-  const defaultSkuId = skusQuery.data?.items[0]?.id;
-
-  useEffect(() => {
-    if (!defaultSkuId) return;
-    if (kind !== 'sku-one-sales' && kind !== 'sku-one-stock') return;
-    setForm((prev) => (prev.skuId ? prev : { ...prev, skuId: defaultSkuId }));
-  }, [defaultSkuId, kind]);
-
   const listQuery = useQuery({
     queryKey: ['excel-jobs'],
     queryFn: () => api.listExcelJobs(),
@@ -70,7 +58,7 @@ export function ExcelPage() {
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      const params = withDefaultSkuId(kind, buildParamsForKind(kind, form), defaultSkuId);
+      const params = buildParamsForKind(kind, form);
       return api.createExcelJob({ kind, params });
     },
     onSuccess: async (job) => {
@@ -97,6 +85,9 @@ export function ExcelPage() {
   });
 
   const kinds = useMemo(() => EXCEL_KINDS, []);
+  const formReady = excelFormReady(kind, form);
+  const readyHint = excelFormReadyHint(kind, form);
+  const breadthHint = excelSelectionBreadthHint(kind, form);
 
   return (
     <div className="space-y-4">
@@ -130,9 +121,11 @@ export function ExcelPage() {
             })}
           </div>
           <ExcelKindForm kind={kind} value={form} onChange={setForm} />
+          {readyHint ? <Banner tone="warn">{readyHint}</Banner> : null}
+          {breadthHint ? <Banner tone="info">{breadthHint}</Banner> : null}
           <Button
             variant="primary"
-            disabled={createMutation.isPending}
+            disabled={createMutation.isPending || !formReady}
             onClick={() => createMutation.mutate()}
           >
             {createMutation.isPending ? 'Creating…' : 'Create job'}

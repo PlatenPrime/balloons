@@ -142,7 +142,7 @@ describe('Phase 5.0 API smoke', () => {
     const { app, deps } = await createTestApp();
     const token = await loginToken(app);
     const auth = { authorization: `Bearer ${token}` };
-    const sku = (await deps.catalog.listSkus())[0]!;
+    const sku = (await deps.catalog.listSkus()).items[0]!;
 
     const res = await request(app)
       .post('/corrections/pack-flips/preview')
@@ -166,7 +166,7 @@ describe('Phase 5.0 API smoke', () => {
     const day = toSliceDate(new Date('2026-07-15T12:00:00.000Z'));
     const dayWire = day.toISOString();
 
-    const worldSku = (await deps.catalog.listSkus())[0]!;
+    const worldSku = (await deps.catalog.listSkus()).items[0]!;
     await deps.slices.upsertPoint({
       konkName: worldSku.konkName,
       productId: worldSku.productId,
@@ -232,7 +232,7 @@ describe('Phase 5.0 API smoke', () => {
     const token = await loginToken(app);
     const auth = { authorization: `Bearer ${token}` };
 
-    const sku = (await deps.catalog.listSkus())[0]!;
+    const sku = (await deps.catalog.listSkus()).items[0]!;
     const d0 = toSliceDate(new Date('2026-07-14T12:00:00.000Z'));
     const d1 = toSliceDate(new Date('2026-07-15T12:00:00.000Z'));
     await deps.slices.upsertPoint({
@@ -289,7 +289,7 @@ describe('Phase 5.0 API smoke', () => {
     const { app, deps } = await createTestApp();
     const token = await loginToken(app);
     const auth = { authorization: `Bearer ${token}` };
-    const sku = (await deps.catalog.listSkus())[0]!;
+    const sku = (await deps.catalog.listSkus()).items[0]!;
     const d0 = toSliceDate(new Date('2026-08-01T12:00:00.000Z'));
     const d1 = toSliceDate(new Date('2026-08-02T12:00:00.000Z'));
 

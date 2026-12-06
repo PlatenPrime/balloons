@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  Field,
   FilterBar,
   Metric,
   MetricStrip,
@@ -11,12 +10,12 @@ import {
   QueryState,
   TableShell,
   Td,
-  TextSelect,
   Th,
 } from '@balloons/ui';
 import { api } from '../api/client.js';
+import { KonkPicker } from '../components/catalog/CatalogPickers.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
-import { catalogQueryOptions, reportsQueryOptions } from '../lib/queryDefaults.js';
+import { reportsQueryOptions } from '../lib/queryDefaults.js';
 import { prefetchKonkProdGroups } from '../lib/prefetchReports.js';
 import { mapNamedSalesPie, type SalesPcsRow } from '../lib/reportPies.js';
 import { parseKonkDateRangeSearch, writeKonkDateRangeSearch } from '../lib/urlSearch.js';
@@ -32,12 +31,7 @@ export function StatisticsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const applied = useMemo(() => parseKonkDateRangeSearch(searchParams), [searchParams]);
   const [draft, setDraft] = useSyncedDraft(applied);
-
-  const konksQuery = useQuery({
-    queryKey: ['catalog', 'konks'],
-    queryFn: () => api.listKonks(),
-    ...catalogQueryOptions,
-  });
+  const canQuery = applied.konk.length > 0;
 
   const query = useQuery({
     queryKey: ['reports', 'manufacturers-pie', applied],
@@ -47,6 +41,7 @@ export function StatisticsPage() {
         dateFrom: applied.dateFrom,
         dateTo: applied.dateTo,
       }) as Promise<ManufacturersPie>,
+    enabled: canQuery,
     ...reportsQueryOptions,
   });
 
@@ -72,18 +67,7 @@ export function StatisticsPage() {
       />
 
       <FilterBar>
-        <Field label="Konk">
-          <TextSelect
-            value={draft.konk}
-            onChange={(e) => setDraft({ ...draft, konk: e.target.value })}
-          >
-            {(konksQuery.data?.items ?? []).map((k) => (
-              <option key={k.id} value={k.name}>
-                {k.title} ({k.name})
-              </option>
-            ))}
-          </TextSelect>
-        </Field>
+        <KonkPicker value={draft.konk} onChange={(konk) => setDraft({ ...draft, konk })} />
         <DateRangeFields
           dateFrom={draft.dateFrom}
           dateTo={draft.dateTo}
@@ -99,12 +83,12 @@ export function StatisticsPage() {
       ) : null}
 
       <QueryState
-        isLoading={query.isLoading}
+        isLoading={canQuery && query.isLoading}
         error={query.error}
-        isEmpty={pieData.length === 0}
-        emptyMessage="No manufacturer sales in range"
+        isEmpty={!canQuery || pieData.length === 0}
+        emptyMessage={canQuery ? 'No manufacturer sales in range' : 'Select a konk, then Apply'}
         variant="chart"
-        onRetry={() => void query.refetch()}
+        {...(canQuery ? { onRetry: () => void query.refetch() } : {})}
       >
         <div className="grid items-start gap-4 xl:grid-cols-2">
           <PieChartCard data={pieData} />

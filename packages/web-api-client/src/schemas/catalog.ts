@@ -120,8 +120,35 @@ export const stockBandBatchCorrectRequestSchema = z.object({
   dateTo: wireDateSchema,
 });
 
-export const listKonksResponseSchema = z.object({ items: z.array(konkSchema) });
-export const listProdsResponseSchema = z.object({ items: z.array(prodSchema) });
-export const listSkusResponseSchema = z.object({ items: z.array(skuSchema) });
-export const listSkugrsResponseSchema = z.object({ items: z.array(skugrSchema) });
+export const catalogPaginationSchema = z.object({
+  page: z.number().int().positive(),
+  limit: z.number().int().positive(),
+  total: z.number().int().nonnegative(),
+  totalPages: z.number().int().nonnegative(),
+  hasNext: z.boolean(),
+  hasPrev: z.boolean(),
+});
+
+export const catalogListQuerySchema = z.object({
+  page: z.number().int().positive().optional(),
+  limit: z.number().int().positive().max(100).optional(),
+  search: z.string().optional(),
+});
+
+export const listKonksResponseSchema = z.object({
+  items: z.array(konkSchema),
+  pagination: catalogPaginationSchema,
+});
+export const listProdsResponseSchema = z.object({
+  items: z.array(prodSchema),
+  pagination: catalogPaginationSchema,
+});
+export const listSkusResponseSchema = z.object({
+  items: z.array(skuSchema),
+  pagination: catalogPaginationSchema,
+});
+export const listSkugrsResponseSchema = z.object({
+  items: z.array(skugrSchema),
+  pagination: catalogPaginationSchema,
+});
 export const listStockBandsResponseSchema = z.object({ items: z.array(stockBandSchema) });

@@ -7,7 +7,7 @@ import type {
   SlicePoint,
   SliceStore,
 } from '@balloons/domain';
-import { toSliceDate } from '@balloons/domain';
+import { collectCatalogPages, toSliceDate } from '@balloons/domain';
 import type { ExcelSkuKind } from './kinds.js';
 
 export type ExcelSlicePointRow = {
@@ -67,10 +67,10 @@ export async function buildExcelSnapshot(params: {
   slices: SliceStore;
 }): Promise<ExcelSnapshot> {
   const { kind, jobParams, catalog, slices } = params;
-  const konks = await catalog.listKonks();
-  const prods = await catalog.listProds();
-  let skus = await catalog.listSkus();
-  const skugrs = await catalog.listSkugrs();
+  const konks = await collectCatalogPages((page, limit) => catalog.listKonks({ page, limit }));
+  const prods = await collectCatalogPages((page, limit) => catalog.listProds({ page, limit }));
+  let skus = await collectCatalogPages((page, limit) => catalog.listSkus({ page, limit }));
+  const skugrs = await collectCatalogPages((page, limit) => catalog.listSkugrs({ page, limit }));
   let points: ExcelSlicePointRow[] = [];
 
   const dateFrom = parseYmd(jobParams.dateFrom);

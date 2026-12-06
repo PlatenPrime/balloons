@@ -33,6 +33,26 @@ function sendCatalog(res: Response, body: unknown): void {
   res.status(200).json(body);
 }
 
+function parseOptionalInt(raw: unknown): number | undefined {
+  if (typeof raw !== 'string' || raw.trim() === '') return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function parseCatalogListQuery(query: Record<string, unknown>): {
+  page?: number;
+  limit?: number;
+  search?: string;
+} {
+  const out: { page?: number; limit?: number; search?: string } = {};
+  const page = parseOptionalInt(query.page);
+  const limit = parseOptionalInt(query.limit);
+  if (page !== undefined) out.page = page;
+  if (limit !== undefined) out.limit = limit;
+  if (typeof query.search === 'string' && query.search.trim() !== '') out.search = query.search;
+  return out;
+}
+
 export function createCatalogRouter(deps: AppDeps): Router {
   const router = Router();
   /** Catalog filters / labels — analytics RO when dual DB is on. */
@@ -42,9 +62,9 @@ export function createCatalogRouter(deps: AppDeps): Router {
 
   router.get(
     '/catalog/konks',
-    asyncHandler(async (_req, res) => {
-      const items = await catalogRead.listKonks();
-      sendCatalog(res, { items });
+    asyncHandler(async (req, res) => {
+      const result = await catalogRead.listKonks(parseCatalogListQuery(req.query));
+      sendCatalog(res, result);
     }),
   );
 
@@ -96,9 +116,9 @@ export function createCatalogRouter(deps: AppDeps): Router {
 
   router.get(
     '/catalog/prods',
-    asyncHandler(async (_req, res) => {
-      const items = await catalogRead.listProds();
-      sendCatalog(res, { items });
+    asyncHandler(async (req, res) => {
+      const result = await catalogRead.listProds(parseCatalogListQuery(req.query));
+      sendCatalog(res, result);
     }),
   );
 
@@ -149,13 +169,17 @@ export function createCatalogRouter(deps: AppDeps): Router {
   router.get(
     '/catalog/skus',
     asyncHandler(async (req, res) => {
-      const filter: { konkName?: string; isInvalid?: boolean } = {};
-      if (typeof req.query.konkName === 'string') filter.konkName = req.query.konkName;
-      if (typeof req.query.isInvalid === 'string') {
-        filter.isInvalid = req.query.isInvalid === 'true';
-      }
-      const items = await catalogRead.listSkus(Object.keys(filter).length > 0 ? filter : undefined);
-      sendCatalog(res, { items });
+      const base = parseCatalogListQuery(req.query);
+      const query = {
+        ...base,
+        ...(typeof req.query.konkName === 'string' ? { konkName: req.query.konkName } : {}),
+        ...(typeof req.query.prodName === 'string' ? { prodName: req.query.prodName } : {}),
+        ...(typeof req.query.isInvalid === 'string'
+          ? { isInvalid: req.query.isInvalid === 'true' }
+          : {}),
+      };
+      const result = await catalogRead.listSkus(query);
+      sendCatalog(res, result);
     }),
   );
 
@@ -211,15 +235,17 @@ export function createCatalogRouter(deps: AppDeps): Router {
   router.get(
     '/catalog/skugrs',
     asyncHandler(async (req, res) => {
-      const filter: { konkName?: string; isSliced?: boolean } = {};
-      if (typeof req.query.konkName === 'string') filter.konkName = req.query.konkName;
-      if (typeof req.query.isSliced === 'string') {
-        filter.isSliced = req.query.isSliced === 'true';
-      }
-      const items = await catalogRead.listSkugrs(
-        Object.keys(filter).length > 0 ? filter : undefined,
-      );
-      sendCatalog(res, { items });
+      const base = parseCatalogListQuery(req.query);
+      const query = {
+        ...base,
+        ...(typeof req.query.konkName === 'string' ? { konkName: req.query.konkName } : {}),
+        ...(typeof req.query.prodName === 'string' ? { prodName: req.query.prodName } : {}),
+        ...(typeof req.query.isSliced === 'string'
+          ? { isSliced: req.query.isSliced === 'true' }
+          : {}),
+      };
+      const result = await catalogRead.listSkugrs(query);
+      sendCatalog(res, result);
     }),
   );
 

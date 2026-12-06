@@ -19,6 +19,7 @@ export function StatisticsProdPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const applied = useMemo(() => parseReportRangeSearch(searchParams), [searchParams]);
   const [draft, setDraft] = useSyncedDraft(applied);
+  const canQuery = applied.konk.length > 0 && applied.prod.length > 0;
 
   const query = useQuery({
     queryKey: ['reports', 'konk-prod-groups', applied],
@@ -29,6 +30,7 @@ export function StatisticsProdPage() {
         dateFrom: applied.dateFrom,
         dateTo: applied.dateTo,
       }) as Promise<GroupsResponse | null>,
+    enabled: canQuery,
     ...reportsQueryOptions,
   });
 
@@ -57,12 +59,14 @@ export function StatisticsProdPage() {
       ) : null}
 
       <QueryState
-        isLoading={query.isLoading}
+        isLoading={canQuery && query.isLoading}
         error={query.error}
-        isEmpty={!query.data?.data.length}
-        emptyMessage="No skugr groups / null resolve"
+        isEmpty={!canQuery || !query.data?.data.length}
+        emptyMessage={
+          canQuery ? 'No skugr groups / null resolve' : 'Select konk and prod, then Apply'
+        }
         variant="table"
-        onRetry={() => void query.refetch()}
+        {...(canQuery ? { onRetry: () => void query.refetch() } : {})}
       >
         {query.data ? (
           <TableShell>

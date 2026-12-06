@@ -1,4 +1,38 @@
-import type { CatalogStore, Konk, Prod, Sku, Skugr, StockBand } from '@balloons/domain';
+import {
+  buildCatalogPagination,
+  normalizeCatalogLimit,
+  normalizeCatalogPage,
+  type CatalogStore,
+  type Konk,
+  type ListKonksQuery,
+  type ListProdsQuery,
+  type ListSkusQuery,
+  type ListSkugrsQuery,
+  type Prod,
+  type Sku,
+  type Skugr,
+  type StockBand,
+} from '@balloons/domain';
+
+function matchesSearch(haystack: string, search: string | undefined): boolean {
+  if (!search || search.trim() === '') return true;
+  return haystack.toLowerCase().includes(search.trim().toLowerCase());
+}
+
+function paginateByTitle<T extends { title: string }>(
+  list: T[],
+  query: { page?: number; limit?: number },
+) {
+  const sorted = [...list].sort((a, b) => a.title.localeCompare(b.title, 'uk'));
+  const page = normalizeCatalogPage(query.page);
+  const limit = normalizeCatalogLimit(query.limit);
+  const total = sorted.length;
+  const start = (page - 1) * limit;
+  return {
+    items: sorted.slice(start, start + limit),
+    pagination: buildCatalogPagination(page, limit, total),
+  };
+}
 
 export function createInMemoryCatalogStore(): CatalogStore {
   const konks = new Map<string, Konk>();
@@ -9,27 +43,41 @@ export function createInMemoryCatalogStore(): CatalogStore {
   const bands = new Map<string, StockBand>();
 
   return {
-    async listKonks() {
-      return [...konks.values()];
+    async listKonks(query: ListKonksQuery = {}) {
+      const list = [...konks.values()].filter((k) => matchesSearch(k.title, query.search));
+      return paginateByTitle(list, query);
     },
     async getKonkByName(name) {
       return konks.get(name) ?? null;
     },
-    async listProds() {
-      return [...prods.values()];
+    async listProds(query: ListProdsQuery = {}) {
+      const list = [...prods.values()].filter((p) => matchesSearch(p.title, query.search));
+      return paginateByTitle(list, query);
     },
     async getProdByName(name) {
       return prods.get(name) ?? null;
     },
-    async listSkus(filter) {
+    async listSkus(query: ListSkusQuery = {}) {
       let list = [...skusById.values()];
-      if (filter?.konkName !== undefined) {
-        list = list.filter((s) => s.konkName === filter.konkName);
+      if (query.konkName !== undefined) {
+        list = list.filter((s) => s.konkName === query.konkName);
       }
-      if (filter?.isInvalid !== undefined) {
-        list = list.filter((s) => s.isInvalid === filter.isInvalid);
+      if (query.prodName !== undefined) {
+        list = list.filter((s) => s.prodName === query.prodName);
       }
-      return list;
+      if (query.isInvalid !== undefined) {
+        list = list.filter((s) => s.isInvalid === query.isInvalid);
+      }
+      if (query.search && query.search.trim() !== '') {
+        const q = query.search.trim().toLowerCase();
+        list = list.filter(
+          (s) =>
+            s.title.toLowerCase().includes(q) ||
+            s.productId.toLowerCase().includes(q) ||
+            s.artikul.toLowerCase().includes(q),
+        );
+      }
+      return paginateByTitle(list, query);
     },
     async getSkuById(id) {
       return skusById.get(id) ?? null;
@@ -37,15 +85,21 @@ export function createInMemoryCatalogStore(): CatalogStore {
     async getSkuByProductId(productId) {
       return skusByProductId.get(productId) ?? null;
     },
-    async listSkugrs(filter) {
+    async listSkugrs(query: ListSkugrsQuery = {}) {
       let list = [...skugrs.values()];
-      if (filter?.konkName !== undefined) {
-        list = list.filter((g) => g.konkName === filter.konkName);
+      if (query.konkName !== undefined) {
+        list = list.filter((g) => g.konkName === query.konkName);
       }
-      if (filter?.isSliced !== undefined) {
-        list = list.filter((g) => g.isSliced === filter.isSliced);
+      if (query.prodName !== undefined) {
+        list = list.filter((g) => g.prodName === query.prodName);
       }
-      return list;
+      if (query.isSliced !== undefined) {
+        list = list.filter((g) => g.isSliced === query.isSliced);
+      }
+      if (query.search && query.search.trim() !== '') {
+        list = list.filter((g) => matchesSearch(g.title, query.search));
+      }
+      return paginateByTitle(list, query);
     },
     async getSkugrById(id) {
       return skugrs.get(id) ?? null;

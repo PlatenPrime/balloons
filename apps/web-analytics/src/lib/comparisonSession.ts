@@ -1,6 +1,6 @@
 import {
-  DEFAULT_DATE_FROM,
-  DEFAULT_DATE_TO,
+  defaultDateFrom,
+  defaultDateTo,
   DEFAULT_PROD,
   type ProdDateRangeSearch,
   type SelectionPieSearch,
@@ -31,8 +31,8 @@ export function readComparisonSession(
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     const obj = parsed as Record<string, unknown>;
-    const dateFrom = typeof obj.dateFrom === 'string' ? obj.dateFrom : DEFAULT_DATE_FROM;
-    const dateTo = typeof obj.dateTo === 'string' ? obj.dateTo : DEFAULT_DATE_TO;
+    const dateFrom = typeof obj.dateFrom === 'string' ? obj.dateFrom : defaultDateFrom();
+    const dateTo = typeof obj.dateTo === 'string' ? obj.dateTo : defaultDateTo();
     const out: ComparisonSession = { dateFrom, dateTo };
     if (typeof obj.prod === 'string') out.prod = obj.prod;
     if (typeof obj.excludeKonks === 'string') out.excludeKonks = obj.excludeKonks;

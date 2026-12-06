@@ -11,11 +11,12 @@ describe('in-memory catalog + slices', () => {
     });
 
     const skus = await world.catalog.listSkus({ konkName: 'air' });
-    expect(skus).toHaveLength(1);
-    expect(skus[0]?.productId).toBe('air-P1');
+    expect(skus.items).toHaveLength(1);
+    expect(skus.pagination.total).toBe(1);
+    expect(skus.items[0]?.productId).toBe('air-P1');
 
     const groups = await world.catalog.listSkugrs({ isSliced: true });
-    expect(groups[0]?.skuIds).toContain(world.sku.id);
+    expect(groups.items[0]?.skuIds).toContain(world.sku.id);
 
     const point = await world.slices.getPoint('air', 'air-P1', day);
     expect(point).toEqual({ stock: 10, price: 99.5 });

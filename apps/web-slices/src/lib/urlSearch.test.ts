@@ -37,29 +37,61 @@ describe('urlSearch', () => {
   });
 
   it('parses optional catalog filters', () => {
-    expect(parseCatalogListSearch(new URLSearchParams())).toEqual({});
+    expect(parseCatalogListSearch(new URLSearchParams())).toEqual({ page: 1, limit: 20 });
     expect(
-      parseCatalogListSearch(new URLSearchParams('konkName=air&isInvalid=true&isSliced=false')),
+      parseCatalogListSearch(
+        new URLSearchParams('konkName=air&isInvalid=true&isSliced=false&page=2&search=alpha'),
+      ),
     ).toEqual({
+      page: 2,
+      limit: 20,
+      search: 'alpha',
       konkName: 'air',
       isInvalid: true,
       isSliced: false,
     });
     const written = writeCatalogListSearch({
+      page: 1,
+      limit: 20,
       konkName: 'air',
       isInvalid: true,
     });
     expect(written.get('konkName')).toBe('air');
     expect(written.get('isInvalid')).toBe('true');
     expect(written.get('isSliced')).toBeNull();
+    expect(written.get('page')).toBeNull();
   });
 
-  it('patches catalog filters with null clears', () => {
+  it('patches catalog filters with null clears and resets page', () => {
     expect(
-      patchCatalogListSearch({ konkName: 'air', isInvalid: true }, { isInvalid: null }),
-    ).toEqual({ konkName: 'air' });
-    expect(patchCatalogListSearch({ konkName: 'air' }, { konkName: null })).toEqual({});
-    expect(patchCatalogListSearch({}, { isSliced: true })).toEqual({ isSliced: true });
+      patchCatalogListSearch(
+        { page: 3, limit: 20, konkName: 'air', isInvalid: true },
+        { isInvalid: null },
+      ),
+    ).toEqual({ page: 1, limit: 20, konkName: 'air' });
+    expect(
+      patchCatalogListSearch({ page: 2, limit: 20, konkName: 'air' }, { konkName: null }),
+    ).toEqual({ page: 1, limit: 20 });
+    expect(patchCatalogListSearch({ page: 1, limit: 20 }, { isSliced: true })).toEqual({
+      page: 1,
+      limit: 20,
+      isSliced: true,
+    });
+  });
+
+  it('keeps search and prodName when patching konkName', () => {
+    expect(
+      patchCatalogListSearch(
+        { page: 2, limit: 50, search: 'alpha', konkName: 'air', prodName: 'latex' },
+        { konkName: 'balun' },
+      ),
+    ).toEqual({
+      page: 1,
+      limit: 50,
+      search: 'alpha',
+      konkName: 'balun',
+      prodName: 'latex',
+    });
   });
 
   it('converts wire day ↔ date input', () => {

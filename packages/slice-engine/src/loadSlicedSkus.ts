@@ -1,11 +1,13 @@
-import type { CatalogStore, Sku } from '@balloons/domain';
+import { collectCatalogPages, type CatalogStore, type Sku } from '@balloons/domain';
 
 /** SKUs that belong to at least one `isSliced` group for the konk. */
 export async function loadSlicedSkusForKonk(
   catalog: CatalogStore,
   konkName: string,
 ): Promise<Sku[]> {
-  const groups = await catalog.listSkugrs({ konkName, isSliced: true });
+  const groups = await collectCatalogPages((page, limit) =>
+    catalog.listSkugrs({ konkName, isSliced: true, page, limit }),
+  );
   const ids = new Set<string>();
   for (const g of groups) {
     for (const id of g.skuIds) {

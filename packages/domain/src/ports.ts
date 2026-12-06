@@ -1,4 +1,11 @@
 import type {
+  CatalogPage,
+  ListKonksQuery,
+  ListProdsQuery,
+  ListSkusQuery,
+  ListSkugrsQuery,
+} from './catalogPage.js';
+import type {
   Konk,
   ManufacturerDaySales,
   Prod,
@@ -12,14 +19,14 @@ import type {
 } from './types.js';
 
 export type CatalogStore = {
-  listKonks(): Promise<Konk[]>;
+  listKonks(query?: ListKonksQuery): Promise<CatalogPage<Konk>>;
   getKonkByName(name: string): Promise<Konk | null>;
-  listProds(): Promise<Prod[]>;
+  listProds(query?: ListProdsQuery): Promise<CatalogPage<Prod>>;
   getProdByName(name: string): Promise<Prod | null>;
-  listSkus(filter?: { konkName?: string; isInvalid?: boolean }): Promise<Sku[]>;
+  listSkus(query?: ListSkusQuery): Promise<CatalogPage<Sku>>;
   getSkuById(id: string): Promise<Sku | null>;
   getSkuByProductId(productId: string): Promise<Sku | null>;
-  listSkugrs(filter?: { konkName?: string; isSliced?: boolean }): Promise<Skugr[]>;
+  listSkugrs(query?: ListSkugrsQuery): Promise<CatalogPage<Skugr>>;
   getSkugrById(id: string): Promise<Skugr | null>;
   listStockBands(filter?: { konkName?: string }): Promise<StockBand[]>;
   getStockBandById(id: string): Promise<StockBand | null>;

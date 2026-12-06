@@ -3,20 +3,18 @@ import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Banner,
-  Field,
   FilterBar,
   PageHeader,
   QueryState,
   SeriesChart,
   TableShell,
   Td,
-  TextInput,
-  TextSelect,
   Th,
 } from '@balloons/ui';
 import { api } from '../api/client.js';
+import { SkuPicker } from '../components/catalog/CatalogPickers.js';
 import { ApplyFiltersButton, DateRangeFields } from '../components/ReportFilters.js';
-import { catalogQueryOptions, reportsQueryOptions } from '../lib/queryDefaults.js';
+import { reportsQueryOptions } from '../lib/queryDefaults.js';
 import { parseSkuRangeSearch, writeSkuRangeSearch } from '../lib/urlSearch.js';
 import { useSyncedDraft } from '../lib/useSyncedDraft.js';
 
@@ -32,12 +30,6 @@ export function SkuRangePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const applied = useMemo(() => parseSkuRangeSearch(searchParams), [searchParams]);
   const [draft, setDraft] = useSyncedDraft(applied);
-
-  const skusQuery = useQuery({
-    queryKey: ['catalog', 'skus'],
-    queryFn: () => api.listSkus(),
-    ...catalogQueryOptions,
-  });
 
   const query = useQuery({
     queryKey: ['reports', 'sku-range', applied],
@@ -75,27 +67,7 @@ export function SkuRangePage() {
       />
 
       <FilterBar>
-        <Field label="SKU">
-          {skusQuery.data?.items.length ? (
-            <TextSelect
-              value={draft.skuId}
-              onChange={(e) => setDraft({ ...draft, skuId: e.target.value })}
-            >
-              <option value="">Select…</option>
-              {skusQuery.data.items.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title} ({s.id})
-                </option>
-              ))}
-            </TextSelect>
-          ) : (
-            <TextInput
-              value={draft.skuId}
-              onChange={(e) => setDraft({ ...draft, skuId: e.target.value })}
-              placeholder="sku id"
-            />
-          )}
-        </Field>
+        <SkuPicker value={draft.skuId} onChange={(skuId) => setDraft({ ...draft, skuId })} />
         <DateRangeFields
           dateFrom={draft.dateFrom}
           dateTo={draft.dateTo}

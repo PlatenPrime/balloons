@@ -1,7 +1,8 @@
-import { TextSelect } from '@balloons/ui';
+import { EntitySelect } from '@balloons/ui';
 import { useQuery } from '@tanstack/react-query';
-import type { SelectHTMLAttributes } from 'react';
+import { useMemo, type SelectHTMLAttributes } from 'react';
 import { api } from '../api/client.js';
+import { listAllProds } from '../lib/listAllCatalog.js';
 
 type Props = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'children'> & {
   allowEmpty?: boolean;
@@ -12,27 +13,42 @@ export function ProdNameSelect({
   allowEmpty = false,
   emptyLabel = 'All prods',
   value,
-  ...props
+  onChange,
+  disabled,
+  'aria-label': ariaLabel,
 }: Props) {
   const prodsQuery = useQuery({
-    queryKey: ['catalog', 'prods'],
-    queryFn: () => api.listProds(),
+    queryKey: ['catalog', 'prods', 'all'],
+    queryFn: () => listAllProds(api),
     staleTime: 5 * 60_000,
   });
   const items = prodsQuery.data?.items ?? [];
   const selected = typeof value === 'string' ? value : '';
-  const missing = selected && !items.some((p) => p.name === selected);
+
+  const options = useMemo(() => {
+    const next = items.map((p) => ({
+      value: p.name,
+      label: p.title,
+      ...(p.imageUrl ? { imageUrl: p.imageUrl } : {}),
+    }));
+    if (allowEmpty) {
+      next.unshift({ value: '', label: emptyLabel });
+    } else if (!selected) {
+      next.unshift({ value: '', label: 'Select prod' });
+    }
+    if (selected && !items.some((p) => p.name === selected)) {
+      next.push({ value: selected, label: selected });
+    }
+    return next;
+  }, [allowEmpty, emptyLabel, items, selected]);
 
   return (
-    <TextSelect value={selected} {...props}>
-      {allowEmpty ? <option value="">{emptyLabel}</option> : null}
-      {!allowEmpty && !selected ? <option value="">Select prod</option> : null}
-      {missing ? <option value={selected}>{selected}</option> : null}
-      {items.map((p) => (
-        <option key={p.id} value={p.name}>
-          {p.title} ({p.name})
-        </option>
-      ))}
-    </TextSelect>
+    <EntitySelect
+      value={selected}
+      options={options}
+      {...(onChange ? { onChange } : {})}
+      {...(disabled === undefined ? {} : { disabled })}
+      {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}
+    />
   );
 }
