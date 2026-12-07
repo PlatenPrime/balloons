@@ -8,6 +8,8 @@ This is **not** the warehouse. Inventory and warehouse APIs stay in `btw-wh-serv
 
 Phases 0–11 are done; the phase [docs/ROADMAP.md](docs/ROADMAP.md) is a **closed archive**. Further work is ad-hoc or via future roadmaps.
 
+**How the repo fits together** (layers, dual DB, data flows): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Requirements
 
 - Node.js `>=26`
@@ -41,9 +43,20 @@ Override port with `PORT`.
 ## Layout (high level)
 
 ```
-apps/api          Express API (Phase 0: health only)
-packages/domain   types, ports, sliceDate, -1, fixture schema
-packages/memory   InMemory* stores + seed factories
-fixtures/pages    HTML fixture packs per competitor (`_sample` dummy)
-docs/             ROADMAP + module docs
+apps/api            Express API (composition root: dual Mongo / memory)
+apps/web-analytics  Reports UI (live RO Mongo)
+apps/web-slices     Ops sandbox UI (local slices Mongo)
+apps/extension      Chrome MV3 HTML capture → ingest
+packages/domain     types, ports, sliceDate, -1, fixture schema
+packages/memory     InMemory* stores + seed factories
+packages/mongo      Mongo RW + RO adapters, write-ban
+packages/browser    parsers + fixture PageSource
+packages/slice-engine  slice/compensation/ingest/corrections/jobs
+packages/reporting  materialize, aggregates, Excel jobs
+packages/web-api-client  Zod DTO + typed HTTP client
+packages/ui         shared HeroUI kit for both Vite apps
+fixtures/pages      HTML fixture packs per competitor
+docs/               ARCHITECTURE + CUTOVER + module/api/frontend docs
 ```
+
+Narrative guide: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
