@@ -22,7 +22,7 @@
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "express": "^5.1.0",
-    "jose": "^6.1.0",
+    "jose": "^6.2.19",
     "zod": "^4.1.12"
   },
   "devDependencies": {
