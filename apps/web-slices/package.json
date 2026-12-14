@@ -13,11 +13,11 @@
   "dependencies": {
     "@balloons/ui": "*",
     "@balloons/web-api-client": "*",
-    "@hookform/resolvers": "^7.0.10",
-    "@tanstack/react-query": "^5.90.5",
+    "@hookform/resolvers": "^7.0.13",
+    "@tanstack/react-query": "^5.108.7",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "react-hook-form": "^7.65.0",
+    "react-hook-form": "^7.93.0",
     "react-router-dom": "^7.9.5",
     "zod": "^4.1.12"
   },
